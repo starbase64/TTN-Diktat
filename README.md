@@ -4,6 +4,15 @@
 
 [Windows-Installer herunterladen](https://github.com/starbase64/TTN-Diktat/releases/latest/download/TTN-Diktat-Setup.exe) · [Alle Versionen und Prüfsummen](https://github.com/starbase64/TTN-Diktat/releases) · [English guide](README.en.md)
 
+## Windows · KI-Speicher und Prozessverwaltung
+
+- Beim Beenden von TTN Diktat räumt Windows auch nach einem unerwarteten Abbruch die zugehörigen Unterprozesse auf.
+- Beim Start werden zurückgebliebene TTN-KI-Server geprüft. Nur eindeutig zugeordnete Instanzen ohne aktiven Starter werden beendet. Eine zusätzliche Sperre verhindert parallele Starts derselben Installation.
+- Nach fünf Minuten ohne KI-Anfrage entlädt der lokale Server Qwen. Beim nächsten Einsatz lädt er es selbst wieder. Dadurch kann das erste Diktat nach einer Pause etwas länger dauern. Ein laufender llama-server.exe im Ruhezustand ist normal.
+- Unter **Start → TTN Diktat - KI-Speicher** siehst du den Modellstatus und wählst 1, 5, 10, 15, 30 Minuten oder „Dauerhaft geladen“. Nach dem Speichern TTN Diktat über das Infobereichssymbol beenden und neu starten.
+
+Zum manuellen Update TTN Diktat über das Symbol neben der Uhr beenden und **TTN-Diktat-Setup.exe** ausführen. Die Modelle einer vollständigen Installation bleiben erhalten. Das Setup ist unsigniert. Die eingebettete Sprach-Engine ist unverändert und zeigt intern weiterhin 1.3.1 an. Die Versionsnummer des Starters steht im Fenster KI-Speicher.
+
 ## Diktat und Sprachbefehle
 
 Öffne **KI-Assistent** und stelle die Stufen für Diktat und Übersetzung getrennt ein. Stufe 0 übernimmt das erkannte Diktat direkt und übersetzt im Übersetzungsmodus möglichst wörtlich. Stufe 1 korrigiert Großschreibung und Satzzeichen. Auf Stufe 2 mit **Wortwahl bewahren** verwirft die App Änderungen an den Wörtern des Diktats. So bleibt „Ich diktiere“ erhalten, wenn die lokale KI daraus „Ich rede es ein“ machen möchte. Stufen 3 bis 5 erlauben Grammatik, flüssigeren Stil und professionelle Formulierungen. Bei höheren Stufen sind die Stilvorgaben Hinweise an das Modell.

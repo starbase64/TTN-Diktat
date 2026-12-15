@@ -40,6 +40,8 @@ func setup(self string) {
 		if msg(tr("TTN Diktat auf "+version+" aktualisieren? Die vorhandenen Modelle bleiben erhalten.", "Update TTN Diktat to "+version+"? Your installed models will be kept."), 0x24) != 6 {
 			return
 		}
+		lockServer()
+		cleanupLegacy()
 		mkdir(ud)
 		copyFile(dst, join(ud, "TTN-Vorversion.exe"))
 		installEngine()
@@ -55,6 +57,8 @@ func setup(self string) {
 	}
 	showProgress()
 	mkdir(root)
+	lockServer()
+	cleanupLegacy()
 	msi := join(root, "Handy.msi")
 	zip := join(root, "llama.zip")
 	fetch("https://github.com/cjpais/Handy/releases/download/v0.10.3/Handy_0.10.3_x64_en-US.msi", msi, "a030286c3dada543efcb8f311f13bdf55e97b8768576e9b83dab878dd6778310")
@@ -89,7 +93,15 @@ func setup(self string) {
 	mkdir(ud)
 	run("install")
 }
+func powerShortcut() {
+	ps := hidden(join(sys, "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", `$ErrorActionPreference='Stop'; $s=New-Object -ComObject WScript.Shell; $d=[Environment]::GetFolderPath('Programs'); $name=if($env:TTN_MENU_LANG -eq 'de'){'TTN Diktat - KI-Speicher.lnk'}else{'TTN Diktat - AI memory.lnk'}; $l=$s.CreateShortcut((Join-Path $d $name)); $l.TargetPath=Join-Path $env:LOCALAPPDATA 'TTN-Diktat\TTN-Diktat.exe'; $l.Arguments='--power'; $l.WorkingDirectory=Split-Path $l.TargetPath; $l.Save()`)
+	ps.Env = append(os.Environ(), "TTN_MENU_LANG="+language)
+	if ps.Run() != nil {
+		msg(tr("KI-Speicher über TTN-Diktat.exe --power öffnen.", "Open AI memory via TTN-Diktat.exe --power."), 48)
+	}
+}
 func shortcut() {
+	powerShortcut()
 	dst := join(root, "TTN-Diktat.exe")
 	ps := hidden(join(sys, "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", `$ErrorActionPreference='Stop'; $s=New-Object -ComObject WScript.Shell; $d=$s.SpecialFolders.Item('Desktop'); $l=$s.CreateShortcut((Join-Path $d 'TTN Diktat.lnk')); $l.TargetPath=Join-Path $env:LOCALAPPDATA 'TTN-Diktat\TTN-Diktat.exe'; $l.WorkingDirectory=Split-Path $l.TargetPath; $l.IconLocation=$l.TargetPath+',0'; $l.Description='TTN Diktat'; $l.Save()`)
 	if ps.Run() != nil {
@@ -98,22 +110,6 @@ func shortcut() {
 
 }
 func down(k uintptr) bool { v, _, _ := keyState.Call(k); return v&32768 != 0 }
-func job() {
-	h, _, e := kernel.NewProc("CreateJobObjectW").Call(0, 0)
-	if h == 0 {
-		panic(e)
-	}
-	var info [144]byte
-	info[1] = 0x20
-	ok, _, e := kernel.NewProc("SetInformationJobObject").Call(h, 9, uintptr(unsafe.Pointer(&info)), 144)
-	if ok == 0 {
-		panic(e)
-	}
-	ok, _, e = kernel.NewProc("AssignProcessToJobObject").Call(h, ^uintptr(0))
-	if ok == 0 {
-		panic(e)
-	}
-}
 func run(reason string) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -148,7 +144,8 @@ func run(reason string) {
 	must(e)
 	key := hex.EncodeToString(secret)
 	fmt.Println(tr("Lade lokale KI. Bitte warten ...", "Loading local AI. Please wait ..."))
-	ai := hidden(join(root, "KI", "llama-server.exe"), "-m", join(root, "Qwen.gguf"), "--host", "127.0.0.1", "--port", port, "--api-key", key, "--alias", "ttn", "-ngl", "99", "-c", "8192", "-np", "1", "--no-webui")
+	seconds := idleSeconds(join(root, "idle-minutes.txt"))
+	ai := hidden(join(root, "KI", "llama-server.exe"), "-m", join(root, "Qwen.gguf"), "--host", "127.0.0.1", "--port", port, "--api-key", key, "--alias", "ttn", "-ngl", "99", "-c", "8192", "-np", "1", "--no-webui", "--sleep-idle-seconds", seconds)
 	must(ai.Start())
 	defer ai.Process.Kill()
 	done := make(chan error, 1)
@@ -173,6 +170,7 @@ func run(reason string) {
 		}
 	}
 	check(ready, "Lokales Sprachmodell ist nicht bereit.")
+	go watchModel(server, key, join(root, "qwen-state.txt"), seconds)
 	go http.Serve(listener, handler(server, key))
 	fmt.Println(tr("Starte TTN Diktat ...", "Starting TTN Diktat ..."))
 	handy := hidden(hd, "--start-hidden")
@@ -271,6 +269,10 @@ func main() {
 			os.Exit(1)
 		}
 	}()
+	if len(os.Args) == 2 && os.Args[1] == "--power" {
+		powerDialog()
+		return
+	}
 	applying := len(os.Args) == 2 && os.Args[1] == "--apply"
 	if applying {
 		time.Sleep(1500 * time.Millisecond)
@@ -289,10 +291,14 @@ func main() {
 	}
 	check(h != 0 && e != syscall.ERROR_ALREADY_EXISTS, tr("TTN Diktat läuft bereits. Bitte vor der Installation über das Symbol neben der Uhr beenden.", "TTN Diktat is running. Please quit it from the notification area before installing."))
 	if applying {
+		lockServer()
+		cleanupLegacy()
 		apply(self)
 		return
 	}
 	if strings.EqualFold(self, join(root, "TTN-Diktat.exe")) {
+		lockServer()
+		cleanupLegacy()
 		if startup() {
 			return
 		}

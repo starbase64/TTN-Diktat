@@ -180,6 +180,7 @@ func apply(self string) {
 	copyFile(target, join(ud, "TTN-Vorversion.exe"))
 	installEngine()
 	copyFile(self, target)
+	powerShortcut()
 	os.Remove(p)
 	startup()
 	fmt.Println("Aktualisiert auf", version)

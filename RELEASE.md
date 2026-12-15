@@ -1,13 +1,16 @@
-## Windows · AltGr
+## Windows · KI-Speicher und Prozessverwaltung
 
-Halte die rechte Strg-Taste für ein Diktat in der gesprochenen Sprache oder AltGr für eine Übersetzung. Wähle **Deutsch** als gesprochene Sprache unter **Allgemein** und **Englisch** als Zielsprache unter **KI-Assistent**. Der bisherige globale Whisper-Schalter entfällt. „Wortwahl bewahren“ steht einer Übersetzung nicht mehr im Weg.
+- Beim Beenden von TTN Diktat räumt Windows auch nach einem unerwarteten Abbruch die zugehörigen Unterprozesse auf.
+- Beim Start werden zurückgebliebene TTN-KI-Server geprüft. Nur eindeutig zugeordnete Instanzen ohne aktiven Starter werden beendet. Eine zusätzliche Sperre verhindert parallele Starts derselben Installation.
+- Nach fünf Minuten ohne KI-Anfrage entlädt der lokale Server Qwen. Beim nächsten Einsatz lädt er es selbst wieder. Dadurch kann das erste Diktat nach einer Pause etwas länger dauern. Ein laufender llama-server.exe im Ruhezustand ist normal.
+- Unter **Start → TTN Diktat - KI-Speicher** siehst du den Modellstatus und wählst 1, 5, 10, 15, 30 Minuten oder „Dauerhaft geladen“. Nach dem Speichern TTN Diktat über das Infobereichssymbol beenden und neu starten.
 
-Beende die App vor dem manuellen Update über das Symbol neben der Uhr. Bei einer vollständigen Installation bleiben die Modelle erhalten. Das Setup ist unsigniert.
+Zum manuellen Update TTN Diktat über das Symbol neben der Uhr beenden und **TTN-Diktat-Setup.exe** ausführen. Die Modelle einer vollständigen Installation bleiben erhalten. Das Setup ist unsigniert. Die eingebettete Sprach-Engine ist unverändert und zeigt intern weiterhin 1.3.1 an. Die Versionsnummer des Starters steht im Fenster KI-Speicher.
 
-## Windows · Right Alt
+## Windows · AI memory and process management
 
-Hold right Ctrl for dictation in the spoken language or right Alt for translation. Choose **German** as the input in **General** and **English** as the target in **AI assistant**. Global Whisper translation is disabled. The preserve-wording option applies to dictation independently of translation.
+Windows now cleans up child processes when the launcher exits. Startup checks for abandoned TTN servers and prevents duplicate instances. Qwen unloads after five idle minutes and reloads on demand. The first request after a pause may take longer.
 
-Quit from the system tray before a manual upgrade. Complete installations keep their models. Setup is unsigned.
+Open **Start → TTN Diktat - AI memory** to check model status and select 1, 5, 10, 15, 30 minutes or Always loaded. Restart TTN Diktat to apply. Quit from the tray before a manual upgrade. The unsigned installer retains existing models. The unchanged speech engine still displays 1.3.1 internally. The AI memory window shows the launcher version.
 
 [macOS 1.3.0 · Apple Silicon & Intel](https://github.com/starbase64/TTN-Diktat/releases/tag/v1.3.0)
