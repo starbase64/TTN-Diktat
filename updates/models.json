@@ -1,0 +1,4 @@
+{"Schema":1,"Models":[
+ {"ID":"Whisper","Version":"1.0.0","URL":"https://blob.handy.computer/ggml-large-v3-q5_0.bin","SHA256":"d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1","Bytes":1081140203},
+ {"ID":"Qwen","Version":"1.0.0","URL":"https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/8911e8a47f92bac19d6f5c64a2e2095bd2f7d031/Qwen2.5-7B-Instruct-Q4_K_M.gguf","SHA256":"65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423","Bytes":4683074240}
+]}

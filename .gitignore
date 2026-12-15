@@ -1,0 +1,7 @@
+/engine.zip
+/*.exe
+/*.part
+/*.gguf
+/*.bin
+/output/
+/Data/

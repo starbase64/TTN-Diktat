@@ -1,0 +1,43 @@
+name: Package verified TTN Diktat 1.2.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    if: github.repository == 'starbase64/TTN-Diktat'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Fetch tested engine from Windows CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16869452445/zip" > engine.zip
+          echo '893508bedf8ff8ad9d5ec45b498ea29eb58587ddce351762fe603e4b6276160d  engine.zip' | sha256sum -c
+      - name: Test and reproduce the Windows installer
+        run: |
+          go test -buildvcs=false -count=1 -v .
+          GOOS=windows GOARCH=amd64 go vet -buildvcs=false ./...
+          GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags="-s -w -H=windowsgui" -o TTN-Diktat-Setup.exe .
+          echo 'd6a4ffdd9dae4889293ed0e5d1a1c7888279c10f388b79b4547e619bb50898cd  TTN-Diktat-Setup.exe' | sha256sum -c
+          zip -q -r Third-Party-Notices.zip LICENSE *LICENSE*txt LICENSE-LLVM-OpenMP THIRD_PARTY.md licenses
+          sha256sum TTN-Diktat-Setup.exe engine.zip Third-Party-Notices.zip > SHA256SUMS.txt
+      - name: Create the versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.2.0 --target "$GITHUB_SHA" --latest --title 'TTN Diktat 1.2.0 · Windows x64' --notes-file RELEASE.md TTN-Diktat-Setup.exe engine.zip SHA256SUMS.txt Third-Party-Notices.zip
