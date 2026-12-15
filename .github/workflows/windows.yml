@@ -1,0 +1,71 @@
+name: Private Windows engine
+on:
+  workflow_dispatch:
+  push:
+    paths: ['localize.py', '.github/workflows/windows.yml']
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: windows-2022
+    timeout-minutes: 55
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: "1"
+      CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_OPT_LEVEL: "0"
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: git config --global core.longpaths true
+      - uses: actions/checkout@v4
+        with:
+          repository: cjpais/Handy
+          ref: v0.10.3
+          path: h
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: humbletim/install-vulkan-sdk@v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+      - name: Prepare Windows toolchain
+        run: |
+          vcpkg install spirv-headers:x64-windows
+          if ($LASTEXITCODE) { exit 1 }
+          $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
+          "CMAKE_PREFIX_PATH=$prefix" >> $env:GITHUB_ENV
+      - name: German and English interface
+        working-directory: h
+        run: |
+          python ../localize.py
+          bun install --frozen-lockfile
+          if ($LASTEXITCODE) { exit 1 }
+          bun run build
+      - name: Windows x64
+        working-directory: h/src-tauri
+        run: cargo build --release --locked --features tauri/custom-protocol --bin handy
+      - name: Check executable
+        working-directory: h/src-tauri
+        run: |
+          mkdir ../../output
+          Copy-Item target/release/handy.exe ../../output/TTN-Engine.exe
+          Copy-Item ../LICENSE ../../output/Handy-LICENSE.txt
+          Copy-Item transcribe-libs/*.dll ../../output/
+          Copy-Item resources ../../output/ -Recurse
+          cd ../../output
+          Set-Content -NoNewline -Encoding ascii portable "Handy Portable Mode"
+          $p = Start-Process -FilePath .\TTN-Engine.exe -ArgumentList '--list-models','--json' -Wait -PassThru -RedirectStandardOutput ../models.txt
+          if ($p.ExitCode -ne 0) { throw "Engine exit $($p.ExitCode)" }
+          if (!(Select-String -Quiet -Path ../models.txt -Pattern 'large')) { throw 'Missing model' }
+          Remove-Item Data -Recurse -Force -ErrorAction SilentlyContinue
+          Get-FileHash TTN-Engine.exe
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('output/TTN-Engine.exe') != ''
+        with:
+          name: TTN-Engine
+          path: output/
+          retention-days: 7
