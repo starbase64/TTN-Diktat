@@ -126,7 +126,7 @@ j['identifier']='de.starbase64.ttndiktat'
 del j['bundle']['windows']['signCommand']
 p.write_text(json.dumps(j,indent=2),encoding='utf-8')
 edit("index.html","<title>handy</title>","<title>TTN Diktat</title>")
-edit("src-tauri/src/tray.rs",'format!("Handy v{}", env!("CARGO_PKG_VERSION"))','"TTN Diktat 1.3.0".to_string()')
+edit("src-tauri/src/tray.rs",'format!("Handy v{}", env!("CARGO_PKG_VERSION"))','"TTN Diktat 1.3.1".to_string()')
 edit("src-tauri/src/tray.rs","Handy v{} (Dev)","TTN Diktat (Dev) {}")
 edit("src/components/Sidebar.tsx",'import HandyHand from "./icons/HandyHand";','import { Mic as HandyHand } from "lucide-react";')
 Path('src/components/icons/HandyTextLogo.tsx').write_text('''export default function TTNWordmark({width,height,className}:{width?:number;height?:number;className?:string}) {
@@ -140,7 +140,7 @@ for loc in ('de','en'):
  p=Path('src/i18n/locales/'+loc+'/translation.json')
  content=p.read_text(encoding='utf-8')
  j=json.loads(re.sub(r'\bHandy\b','TTN Diktat',content))
- j['whatsNew']['title']='Neu in TTN Diktat 1.3.0' if loc=='de' else 'New in TTN Diktat 1.3.0'
+ j['whatsNew']['title']='Neu in TTN Diktat 1.3.1' if loc=='de' else 'New in TTN Diktat 1.3.1'
  a=j['settings']['about']
  a['supportDevelopment']=json.loads(content)['settings']['about']['supportDevelopment']
  a['sourceCode']['title']='Handy-Quellcode' if loc=='de' else 'Handy source code'
@@ -151,7 +151,7 @@ edit(about,'import { invoke }','import { WhatsNewModal } from "../../whats-new/W
 edit(about,'const de=i18n.language.startsWith("de");','const de=i18n.language.startsWith("de");\n  const [news, setNews]=useState(false);\n  const latest=findLatestReleaseNote();')
 edit(about,'<ShowWhatsNewOnUpdate', '''{latest && <><button type="button" className="text-sm cursor-pointer underline" onClick={()=>setNews(true)}>{de?"Was ist neu?":"What's new?"}</button><WhatsNewModal open={news} onDismiss={()=>setNews(false)} note={latest}/></>}
         <ShowWhatsNewOnUpdate''')
-edit(about,'v{version}','1.3.0 · Handy {version}')
+edit(about,'v{version}','1.3.1 · Handy {version}')
 edit('src/components/whats-new/WhatsNewModal.tsx','? "## Dateien', '? "## TTN Diktat\\n\\nUnter **KI-Assistent** kannst du die Korrekturstufe für Diktat und Übersetzung getrennt einstellen. Sage zum Beispiel „Befehl, Korrektur Stufe zwei“. Windows nutzt rechte Strg und AltGr, der Mac ⌥ Leertaste und ⇧ ⌥ Leertaste. Auf dem Mac bitte Qwen im KI-Assistenten laden.\\n\\n## Dateien')
 p=Path('src/content/release-notes/0.10.0.md')
 p.write_text("""## TTN Diktat
@@ -243,3 +243,40 @@ for loc in ('de','en'):
 edit(about,'import { invoke }','import { type as osType } from "@tauri-apps/plugin-os";\nimport { invoke }')
 edit(about,']].map(([action,label])',']].filter(([a])=>a==="U" || osType()!=="macos").map(([action,label])')
 Path('src-tauri/icons/ttn.png').write_bytes(png(1024,idle))
+
+# TTN on Windows owns both hotkeys. AltGr may also generate a Ctrl press.
+# Do not let a generic Ctrl shortcut begin a second, plain recording.
+edit(rs/'settings.rs','    if ensure_post_process_defaults(&mut settings) {\n        store.set("settings", serde_json::to_value(&settings).unwrap());\n    }\n\n    settings\n}', '''    #[cfg(windows)]
+    {
+        settings.translate_to_english = false;
+        settings.keyboard_implementation = KeyboardImplementation::None;
+    }
+    if ensure_post_process_defaults(&mut settings) {
+        store.set("settings", serde_json::to_value(&settings).unwrap());
+    }
+
+    settings
+}''')
+general='src/components/settings/general/GeneralSettings.tsx'
+edit(general,'const { t } = useTranslation();','const { t, i18n } = useTranslation();\n  const de = i18n.language.startsWith("de");')
+edit(general,'        <ShortcutInput shortcutId="transcribe" grouped={true} />','''        {type()==="windows" ? <div className="p-4 space-y-3 text-sm">
+          <div className="flex justify-between"><span>{de?"Diktat in der gesprochenen Sprache":"Dictate in the spoken language"}</span><b>{de?"Rechte Strg-Taste halten":"Hold right Ctrl"}</b></div>
+          <div className="flex justify-between"><span>{de?"Übersetzen":"Translate"}</span><b>{de?"AltGr halten":"Hold right Alt"}</b></div>
+          <div className="flex justify-between"><span>{de?"Abbrechen":"Cancel"}</span><b>Esc</b></div>
+          <p className="opacity-80">{de?"Wähle unten die gesprochene Sprache. Die Zielsprache für AltGr stellst du unter KI-Assistent ein.":"Choose the spoken language below. Set the target for right Alt in AI assistant."}</p>
+        </div> : <>
+        <ShortcutInput shortcutId="transcribe" grouped={true} />''')
+edit(general,'{!isLinux && <ShortcutInput shortcutId="cancel" grouped={true} />}','{!isLinux && <ShortcutInput shortcutId="cancel" grouped={true} />}</>}')
+for sub,first,last in [
+ ('general/ModelSettingsCard.tsx','{supportsTranslation && (','        <TranslateToEnglish'),
+ ('advanced/AdvancedSettings.tsx','<KeyboardImplementationSelector','          <AccelerationSelector'),
+ ('post-processing/PostProcessingSettings.tsx','<SettingsGroup title={t("settings.postProcessing.hotkey.title")}>','      <SettingsGroup title={t("settings.postProcessing.api.title")}>')]:
+ path=Path('src/components/settings')/sub
+ code=path.read_text(encoding="utf-8")
+ i=code.index(first)
+ j=code.index(last,i)
+ if sub.startswith('general'):
+  code=code.replace('const supportsTranslation = currentModelInfo?.supports_translation ?? false;', 'const supportsTranslation = windowsPlatform() !== "windows" && !!currentModelInfo?.supports_translation;')
+ else:
+  code=code[:i]+'{windowsPlatform() !== "windows" && ('+code[i:j].strip()+')}\n'+code[j:]
+ path.write_text('import {type as windowsPlatform} from "@tauri-apps/plugin-os";\n'+code,encoding='utf-8')
