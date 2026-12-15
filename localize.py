@@ -97,7 +97,7 @@ about='src/components/settings/about/AboutSettings.tsx'
 edit(about,'const { t } = useTranslation();','const { t, i18n } = useTranslation();\n  const de=i18n.language.startsWith("de");')
 edit(about,'<SettingsGroup title={t("settings.about.title")}>','''<div className="p-4 rounded-lg border border-mid-gray/20">
         <h2 className="font-semibold">TTN Diktat</h2>
-        <p className="text-sm">{de ? "Private Anpassung auf Basis von Handy. Spenden gehen an das ursprüngliche Handy-Projekt." : "Private adaptation based on Handy. Donations go to the original Handy project."}</p>
+        <p className="text-sm">{de ? "Anpassung auf Basis von Handy. Spenden gehen an das ursprüngliche Handy-Projekt." : "Adaptation based on Handy. Donations go to the original Handy project."}</p>
       </div>
       <SettingsGroup title={t("settings.about.title")}>''')
 edit('src-tauri/src/lib.rs','#[cfg_attr(mobile, tauri::mobile_entry_point)]','''#[tauri::command]
@@ -126,7 +126,7 @@ j['identifier']='de.starbase64.ttndiktat'
 del j['bundle']['windows']['signCommand']
 p.write_text(json.dumps(j,indent=2),encoding='utf-8')
 edit("index.html","<title>handy</title>","<title>TTN Diktat</title>")
-edit("src-tauri/src/tray.rs",'format!("Handy v{}", env!("CARGO_PKG_VERSION"))','"TTN Diktat 1.2.0".to_string()')
+edit("src-tauri/src/tray.rs",'format!("Handy v{}", env!("CARGO_PKG_VERSION"))','"TTN Diktat 1.3.0".to_string()')
 edit("src-tauri/src/tray.rs","Handy v{} (Dev)","TTN Diktat (Dev) {}")
 edit("src/components/Sidebar.tsx",'import HandyHand from "./icons/HandyHand";','import { Mic as HandyHand } from "lucide-react";')
 Path('src/components/icons/HandyTextLogo.tsx').write_text('''export default function TTNWordmark({width,height,className}:{width?:number;height?:number;className?:string}) {
@@ -140,7 +140,7 @@ for loc in ('de','en'):
  p=Path('src/i18n/locales/'+loc+'/translation.json')
  content=p.read_text(encoding='utf-8')
  j=json.loads(re.sub(r'\bHandy\b','TTN Diktat',content))
- j['whatsNew']['title']='Neu in TTN Diktat 1.2.0' if loc=='de' else 'New in TTN Diktat 1.2.0'
+ j['whatsNew']['title']='Neu in TTN Diktat 1.3.0' if loc=='de' else 'New in TTN Diktat 1.3.0'
  a=j['settings']['about']
  a['supportDevelopment']=json.loads(content)['settings']['about']['supportDevelopment']
  a['sourceCode']['title']='Handy-Quellcode' if loc=='de' else 'Handy source code'
@@ -151,12 +151,12 @@ edit(about,'import { invoke }','import { WhatsNewModal } from "../../whats-new/W
 edit(about,'const de=i18n.language.startsWith("de");','const de=i18n.language.startsWith("de");\n  const [news, setNews]=useState(false);\n  const latest=findLatestReleaseNote();')
 edit(about,'<ShowWhatsNewOnUpdate', '''{latest && <><button type="button" className="text-sm cursor-pointer underline" onClick={()=>setNews(true)}>{de?"Was ist neu?":"What's new?"}</button><WhatsNewModal open={news} onDismiss={()=>setNews(false)} note={latest}/></>}
         <ShowWhatsNewOnUpdate''')
-edit(about,'v{version}','1.2.0 · Handy {version}')
-edit('src/components/whats-new/WhatsNewModal.tsx','? "## Dateien', '? "## TTN Diktat\\n\\nDie Oberfläche folgt der Windows-Sprache. Nach dem Start bleibt TTN Diktat im Infobereich neben der Uhr. Halte die rechte Strg-Taste für deutschen Text oder AltGr für eine englische Übersetzung. Unter **Info** findest du die Updateprüfung.\\n\\n## Dateien')
+edit(about,'v{version}','1.3.0 · Handy {version}')
+edit('src/components/whats-new/WhatsNewModal.tsx','? "## Dateien', '? "## TTN Diktat\\n\\nUnter **KI-Assistent** kannst du die Korrekturstufe für Diktat und Übersetzung getrennt einstellen. Sage zum Beispiel „Befehl, Korrektur Stufe zwei“. Windows nutzt rechte Strg und AltGr, der Mac ⌥ Leertaste und ⇧ ⌥ Leertaste. Auf dem Mac bitte Qwen im KI-Assistenten laden.\\n\\n## Dateien')
 p=Path('src/content/release-notes/0.10.0.md')
 p.write_text("""## TTN Diktat
 
-The interface follows your Windows display language. After startup, TTN Diktat stays in the notification area. Hold right Ctrl for German text or right Alt for an English translation. Open **About** to check for updates.
+Set dictation and translation levels separately in **AI assistant**. Try “Command, correction level two”. Hold right Ctrl or right Alt on Windows, ⌥ Space or ⇧ ⌥ Space on Mac. On Mac download Qwen in AI assistant.
 
 """+re.sub(r'!\[.*?\]\(.*?\)','',p.read_text(encoding='utf-8')).replace('Handy','TTN Diktat'),encoding='utf-8')
 # Draw a separate status glyph at each native icon size.
@@ -184,3 +184,62 @@ for n in sizes:
  entries+=struct.pack('<BBBBHHII',n%256,n%256,0,0,1,32,len(b),6+16*len(sizes)+len(data))
  data+=b
 Path('src-tauri/icons/icon.ico').write_bytes(struct.pack('<HHH',0,1,len(sizes))+entries+data)
+
+import shutil
+base=Path(__file__).resolve().parent
+src=base/'assistant'
+rs=Path('src-tauri/src')
+(rs/'assistant').mkdir(exist_ok=True)
+for path in ('assistant.rs','mac.rs'):
+ shutil.copyfile(src/path,rs/('assistant.rs' if path=='assistant.rs' else 'assistant/mac.rs'))
+shutil.copyfile(base/'updates/models.json',rs/'assistant/models.json')
+Path('src/assistant').mkdir(exist_ok=True)
+for path in ('index.html','Assistant.tsx'):
+ shutil.copyfile(src/path,Path('src/assistant')/path)
+edit('vite.config.ts','overlay: resolve(__dirname, "src/overlay/index.html"),','''assistant: resolve(__dirname, "src/assistant/index.html"),
+        overlay: resolve(__dirname, "src/overlay/index.html"),''')
+Path('src-tauri/capabilities/feedback.json').write_text(json.dumps(dict(identifier='ttn-feedback',windows=['ttn_feedback'],permissions=['core:default'])))
+lib=rs/'lib.rs'
+edit(lib,'mod actions;','mod actions;\nmod assistant;')
+edit(lib,'            ttn_update,','            ttn_update,\n            assistant::ttn_control,')
+edit(lib,'            Ok(())\n        })\n        .on_window_event','            assistant::init(&app_handle)?;\n            Ok(())\n        })\n        .on_window_event')
+edit(lib,'app.run(|app, event| match &event {','app.run(|app, event| match &event {\n        tauri::RunEvent::Exit => assistant::stop(),')
+edit(lib,'    if !matches!(action.as_str(), "U"', '''    #[cfg(target_os="macos")]
+    if action=="U" {
+        return std::process::Command::new("/usr/bin/open").arg("https://github.com/starbase64/TTN-Diktat/releases/latest").spawn().map(|_|()).map_err(|e|e.to_string());
+    }
+    if !matches!(action.as_str(), "U"''')
+edit(rs/'actions.rs','process_transcription_output(&ah, &transcription, post_process),','crate::assistant::edit(&ah, &transcription, post_process),')
+edit(rs/'actions.rs','let Some(processed) = complete_unless_cancelled(\n                                crate::assistant::edit','let Some(Some(processed)) = complete_unless_cancelled(\n                                crate::assistant::edit')
+edit(rs/'actions.rs','debug!("Transcription operation cancelled during output handling");','let _ = std::fs::remove_file(&wav_path_for_verify);')
+for old,new in [
+ ('shortcut_activation: ShortcutActivation::default(),','shortcut_activation: ShortcutActivation::PushToTalk,'),
+ ('selected_language: "auto".to_string(),','selected_language: "de".to_string(),'),
+ ('history_limit: default_history_limit(),','history_limit: 0,'),
+ ('post_process_enabled: default_post_process_enabled(),','post_process_enabled: true,'),
+ ('app_language: default_app_language(),','app_language: (if default_app_language().starts_with("de") {"de"} else {"en"}).to_string(),'),
+ ('update_checks_enabled: default_update_checks_enabled(),','update_checks_enabled: false,')]:
+ edit(rs/'settings.rs',old,new)
+edit(rs/'autostart.rs','    let manager = app.autolaunch();','''    #[cfg(windows)]
+    if let Some(exe)=std::env::var_os("TTN_LAUNCHER") {
+        use std::os::windows::process::CommandExt;
+        let mut cmd=std::process::Command::new("reg.exe");
+        cmd.creation_flags(0x08000000).args([if enabled{"add"}else{"delete"},r"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run","/v","TTN Diktat","/f"]);
+        if enabled{cmd.arg("/d").arg(format!(r#""{}""#,std::path::PathBuf::from(exe).display()));}
+        let _=cmd.output();
+        return;
+    }
+    let manager = app.autolaunch();''')
+edit('src/components/Sidebar.tsx','import React','import Assistant from "../assistant/Assistant";\nimport React')
+edit('src/components/Sidebar.tsx','  history: {','''  assistant: {
+    labelKey:"sidebar.assistant",icon:Sparkles,component:Assistant,enabled:()=>true,
+  },
+  history: {''')
+for loc in ('de','en'):
+ p=Path('src/i18n/locales/'+loc+'/translation.json')
+ j=json.loads(p.read_text(encoding='utf-8'))
+ j['sidebar']['assistant']='KI-Assistent' if loc=='de' else 'AI assistant'
+ p.write_text(json.dumps(j,ensure_ascii=False,indent=2),encoding='utf-8')
+edit(about,'import { invoke }','import { type as osType } from "@tauri-apps/plugin-os";\nimport { invoke }')
+edit(about,']].map(([action,label])',']].filter(([a])=>a==="U" || osType()!=="macos").map(([action,label])')
+Path('src-tauri/icons/ttn.png').write_bytes(png(1024,idle))

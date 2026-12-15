@@ -1,15 +1,21 @@
-name: Private Windows engine
+name: TTN Diktat desktop engines
 on:
   workflow_dispatch:
   push:
-    paths: ['localize.py', '.github/workflows/windows.yml']
+    paths: ['localize.py', 'assistant/**', '.github/workflows/windows.yml']
 permissions:
   contents: read
 jobs:
   engine:
-    runs-on: windows-2022
-    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
     env:
+      MACOSX_DEPLOYMENT_TARGET: "14.0"
+      HANDY_DISABLE_UPDATER: "1"
       CARGO_PROFILE_RELEASE_LTO: "false"
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
       CARGO_PROFILE_RELEASE_OPT_LEVEL: "1"
@@ -28,11 +34,17 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
-      - uses: humbletim/install-vulkan-sdk@v1.2
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: h/src-tauri
+          cache-on-failure: true
+      - if: runner.os == 'Windows'
+        uses: humbletim/install-vulkan-sdk@v1.2
         with:
           version: 1.4.309.0
           cache: true
-      - name: Prepare Windows toolchain
+      - if: runner.os == 'Windows'
+        name: Prepare Windows toolchain
         run: |
           vcpkg install spirv-headers:x64-windows
           if ($LASTEXITCODE) { exit 1 }
@@ -40,15 +52,33 @@ jobs:
           "CMAKE_PREFIX_PATH=$prefix" >> $env:GITHUB_ENV
       - name: German and English interface
         working-directory: h
+        shell: bash
         run: |
-          python ../localize.py
+          python3 ../localize.py
           bun install --frozen-lockfile
-          if ($LASTEXITCODE) { exit 1 }
           bun run build
-      - name: Windows x64
+      - name: Build engine
         working-directory: h/src-tauri
         run: cargo build --release --locked --features tauri/custom-protocol --bin handy
-      - name: Check executable
+      - if: runner.os == 'macOS'
+        name: Check Mac binary
+        working-directory: h/src-tauri
+        run: |
+          file target/release/handy
+          otool -L target/release/handy
+          target/release/handy --list-models --json > models.txt
+          grep -q large models.txt
+          mkdir ../../output
+          cp target/release/handy ../../output/
+          cp -R resources ../../output/
+          cp icons/ttn.png Info.plist ../../output/
+      - if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.os }}
+          path: output/
+      - if: runner.os == 'Windows'
+        name: Check executable
         working-directory: h/src-tauri
         run: |
           mkdir ../../output
@@ -64,7 +94,7 @@ jobs:
           Remove-Item Data -Recurse -Force -ErrorAction SilentlyContinue
           Get-FileHash TTN-Engine.exe
       - uses: actions/upload-artifact@v4
-        if: always() && hashFiles('output/TTN-Engine.exe') != ''
+        if: runner.os == 'Windows'
         with:
           name: TTN-Engine
           path: output/

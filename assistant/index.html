@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{color-scheme:light dark;font:15px system-ui}body{margin:0;padding:13px 18px;border-left:5px solid #12968c;height:100vh;box-sizing:border-box;background:Canvas;color:CanvasText}strong{font-size:13px;letter-spacing:.04em;opacity:.76}div{margin:6px 0 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}button{border:1px solid #8888;border-radius:8px;min-width:32px;padding:5px 10px;margin-right:5px;background:transparent;color:inherit;cursor:pointer}button:hover{background:#087e80;color:white}
+</style></head><body><strong>TTN Diktat</strong><div></div><footer></footer>
+<script type="module">
+import {listen} from '@tauri-apps/api/event'
+import {invoke} from '@tauri-apps/api/core'
+listen('ttn-feedback',({payload:p})=>{
+ document.querySelector('div').textContent=p.text
+ const bar=document.querySelector('footer')
+ bar.replaceChildren()
+ function button(text,msg){
+ const b=document.createElement('button')
+ b.textContent=text
+ b.onclick=()=>invoke('ttn_control',{action:'button',data:p.seq+':'+msg})
+ bar.append(b)
+ }
+ if(p.kind==='ask'){
+ for(let i=0;i<=5;i++) button(String(i),String(i))
+ button(p.de?'Abbrechen':'Cancel','cancel')
+ }
+ if(p.kind==='undo')button(p.de?'Rückgängig':'Undo','undo')
+})
+</script></body></html>
