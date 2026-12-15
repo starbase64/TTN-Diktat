@@ -86,3 +86,35 @@ func TestZip(t *testing.T) {
 	}()
 	unpack(p, dir)
 }
+
+func TestRightAltAndCtrl(t *testing.T) {
+	for _, c := range []struct {
+		ctrl, alt bool
+		key       uintptr
+		flag      string
+	}{
+		{false, false, 0, ""},
+		{true, false, 0xa3, "--toggle-transcription"},
+		{false, true, 0xa5, "--toggle-post-process"},
+		{true, true, 0xa5, "--toggle-post-process"},
+	} {
+		key, flag := dictationKey(c.ctrl, c.alt)
+		if key != c.key || flag != c.flag {
+			t.Fatal(c, key, flag)
+		}
+	}
+}
+
+func TestMigrateGlobalTranslation(t *testing.T) {
+	p := join(t.TempDir(), "settings_store.json")
+	save(p, []byte(`{"settings":{"translate_to_english":true,"keyboard_implementation":"handy_keys","shortcut_activation":"push_to_talk","selected_microphone":"USB"}}`))
+	configure(p, "local")
+	var d M
+	if !readJSON(p, &d) {
+		t.Fatal("read")
+	}
+	s := d["settings"].(map[string]any)
+	if s["translate_to_english"] != false || s["keyboard_implementation"] != "none" || s["selected_language"] != "de" || s["selected_microphone"] != "USB" {
+		t.Fatal(s)
+	}
+}

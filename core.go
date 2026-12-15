@@ -239,3 +239,21 @@ func configure(path, base string) {
 	}
 	save(path, config(base))
 }
+
+const (
+	rightCtrl uintptr = 0xa3
+	rightAlt  uintptr = 0xa5
+)
+
+// Use the same CLI binding on press and release. AltGr takes priority
+// even when the keyboard driver also reports Ctrl as pressed.
+func dictationKey(ctrl, alt bool) (uintptr, string) {
+	switch {
+	case alt:
+		return rightAlt, "--toggle-post-process"
+	case ctrl:
+		return rightCtrl, "--toggle-transcription"
+	default:
+		return 0, ""
+	}
+}

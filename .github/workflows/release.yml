@@ -1,4 +1,4 @@
-name: Build, test and publish TTN Diktat 1.3.0
+name: Build, test and publish TTN Diktat 1.3.1
 on:
   push:
     branches: [main]
@@ -7,48 +7,6 @@ permissions:
   contents: read
   actions: read
 jobs:
-  mac:
-    if: github.repository == 'starbase64/TTN-Diktat'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-26
-            arch: arm64
-            server: 16875901139
-            server_sha: 2e24dc033b251d55877527a707f0c9d2cc9f4f27a3cd01bfe4a6e2a4e443d956
-            engine: 16878060406
-            engine_sha: f9e00204ae26e5fa0333ee5c8669f75a818f6510f9a47468fd32ab384099e59b
-          - os: macos-15-intel
-            arch: x86_64
-            server: 16876821533
-            server_sha: c3d8316595f269eaab78edd7a100e1f3900416f44bedf9f42d3ce50b40c847ee
-            engine: 16876184795
-            engine_sha: 76e09287e6af2aa2d394d4f21fbe7a7f90e505cd7a248562e61fb5d1cdc5217a
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 18
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Fetch and verify the matching binaries
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$(uname -m)" = "${{ matrix.arch }}"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${{ matrix.server }}/zip" > server.zip
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${{ matrix.engine }}/zip" > engine.zip
-          echo '${{ matrix.server_sha }}  server.zip' | shasum -a 256 -c
-          echo '${{ matrix.engine_sha }}  engine.zip' | shasum -a 256 -c
-          unzip -q server.zip -d input
-          unzip -q engine.zip -d input
-      - name: Sign, test, package and verify disk image
-        run: bash mac-package.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dmg-${{ matrix.arch }}
-          path: '*.dmg'
-          if-no-files-found: error
   windows:
     if: github.repository == 'starbase64/TTN-Diktat'
     runs-on: windows-2022
@@ -61,8 +19,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16876709053/zip" > engine.zip
-          echo '5791644820bb2a1b6a790ffd4a18687bf3624c57a29cb7a74bf63dfc192c40ce  engine.zip' | sha256sum -c
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16880384419/zip" > engine.zip
+          echo '489e93c8e9246ace5cfeb8c0adabf5052a9df0d7d50b3e4f90c6fa18ec97e073  engine.zip' | sha256sum -c
       - name: Check startup acknowledgement
         run: ./tests/startup.ps1
   checks:
@@ -82,14 +40,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16876709053/zip" > engine.zip
-          echo '5791644820bb2a1b6a790ffd4a18687bf3624c57a29cb7a74bf63dfc192c40ce  engine.zip' | sha256sum -c
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16880384419/zip" > engine.zip
+          echo '489e93c8e9246ace5cfeb8c0adabf5052a9df0d7d50b3e4f90c6fa18ec97e073  engine.zip' | sha256sum -c
       - name: Test and reproduce the Windows installer
         run: |
           go test -buildvcs=false -count=1 -v .
           GOOS=windows GOARCH=amd64 go vet -buildvcs=false ./...
           GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags="-s -w -H=windowsgui" -o TTN-Diktat-Setup.exe .
-          echo '89f4904add73632dc27ed2155ac002fd35b84d931de855b6e8551944cab07406  TTN-Diktat-Setup.exe' | sha256sum -c
+          echo '7c05dd6a622e60fec0a366dc8069c5d529eb6f7afc0b95d30768d13f7b2e3437  TTN-Diktat-Setup.exe' | sha256sum -c
           zip -q -r Third-Party-Notices.zip LICENSE *LICENSE*txt LICENSE-LLVM-OpenMP THIRD_PARTY.md licenses
       - uses: actions/upload-artifact@v4
         with:
@@ -99,7 +57,7 @@ jobs:
             engine.zip
             Third-Party-Notices.zip
   publish:
-    needs: [checks, windows, mac]
+    needs: [checks, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -116,9 +74,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo '89f4904add73632dc27ed2155ac002fd35b84d931de855b6e8551944cab07406  TTN-Diktat-Setup.exe' | sha256sum -c
-          echo '5791644820bb2a1b6a790ffd4a18687bf3624c57a29cb7a74bf63dfc192c40ce  engine.zip' | sha256sum -c
-          test -s TTN-Diktat-1.3.0-macOS-arm64.dmg
-          test -s TTN-Diktat-1.3.0-macOS-x86_64.dmg
-          sha256sum TTN-Diktat-Setup.exe engine.zip Third-Party-Notices.zip *.dmg > SHA256SUMS.txt
-          gh release create v1.3.0 --target "$GITHUB_SHA" --latest --title 'TTN Diktat 1.3.0 · Windows x64 & macOS' --notes-file RELEASE.md TTN-Diktat-Setup.exe engine.zip SHA256SUMS.txt Third-Party-Notices.zip *.dmg
+          echo '7c05dd6a622e60fec0a366dc8069c5d529eb6f7afc0b95d30768d13f7b2e3437  TTN-Diktat-Setup.exe' | sha256sum -c
+          echo '489e93c8e9246ace5cfeb8c0adabf5052a9df0d7d50b3e4f90c6fa18ec97e073  engine.zip' | sha256sum -c
+          sha256sum TTN-Diktat-Setup.exe engine.zip Third-Party-Notices.zip > SHA256SUMS.txt
+          gh release create v1.3.1 --target "$GITHUB_SHA" --latest --title 'TTN Diktat 1.3.1 · Windows x64 · AltGr' --notes-file RELEASE.md TTN-Diktat-Setup.exe engine.zip SHA256SUMS.txt Third-Party-Notices.zip

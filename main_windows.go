@@ -191,13 +191,7 @@ func run(reason string) {
 	}
 	reason = ""
 	go monitor(join(filepath.Dir(cfg), "ttn-update.cmd.txt"))
-	toggle := func(k uintptr) {
-		flag := "--toggle-post-process"
-		if k == 0xa3 {
-			flag = "--toggle-transcription"
-		}
-		must(hidden(hd, flag).Run())
-	}
+	toggle := func(flag string) { must(hidden(hd, flag).Run()) }
 	esc := false
 	for {
 		time.Sleep(20 * time.Millisecond)
@@ -214,16 +208,15 @@ func run(reason string) {
 				_ = os.WriteFile(join(filepath.Dir(cfg), "ttn-cancel"), nil, 0600)
 			}
 		}
-		var k uintptr
-		if down(0xa3) {
-			k = 0xa3
-		} else if down(0xa5) {
-			k = 0xa5
-		} else {
+		k, _ := dictationKey(down(rightCtrl), down(rightAlt))
+		if k == 0 {
 			continue
 		}
 		time.Sleep(320 * time.Millisecond)
-		if !down(k) {
+		// Resolve again after the modifier sequence has settled. On international
+		// keyboards AltGr may be accompanied by a Ctrl event.
+		k, flag := dictationKey(down(rightCtrl), down(rightAlt))
+		if k == 0 {
 			continue
 		}
 		// Ignore ordinary shortcuts already held with Ctrl or AltGr. No text is captured.
@@ -240,14 +233,14 @@ func run(reason string) {
 			}
 			continue
 		}
-		if k == 0xa3 {
+		if k == rightCtrl {
 			mode.Store(1)
 			fmt.Println("Deutsch")
 		} else {
 			mode.Store(2)
 			fmt.Println("English")
 		}
-		toggle(k)
+		toggle(flag)
 		cancel := false
 		for down(k) {
 			if down(27) {
@@ -263,7 +256,7 @@ func run(reason string) {
 			}
 		} else {
 			time.Sleep(140 * time.Millisecond)
-			toggle(k)
+			toggle(flag)
 		}
 		time.Sleep(350 * time.Millisecond)
 	}

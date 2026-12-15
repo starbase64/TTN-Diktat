@@ -41,6 +41,27 @@ impl AppHandle {fn emit(&self,_:&str,_:()){}}
 #[tokio::main(flavor="current_thread")]
 async fn main(){
  let a=&AppHandle;
+ if let Ok(url)=std::env::var("TTN_TEST_SERVER"){
+ assert!(url.starts_with("http://127.0.0.1:"));
+ ENDPOINT.set((url,std::env::var("TTN_TEST_KEY").unwrap())).unwrap();
+ for sentence in ["Ich diktiere gerade eine Nachricht.","Guten Morgen, ich komme heute etwas später.","Kannst du mir morgen die Fotos schicken?"]{
+ for alt in [true,false,true]{
+ let result=edit(a,sentence,alt).await.unwrap().final_text;
+ println!("{} | {} → {}",if alt{"AltGr"}else{"Ctrl"},sentence,result);
+ if alt{assert_ne!(normalized(&result),normalized(sentence));}else{assert_eq!(normalized(&result),normalized(sentence));}
+ }
+ }
+ let sample="Ich diktiere gerade eine Nachricht.";
+ for n in 0..=5{
+ let mut options=read(a);
+ options.translation=n;
+ save(a,&options).unwrap();
+ let out=edit(a,sample,true).await.unwrap().final_text;
+ println!("Translation level {n} → {out}");
+ assert!(out.to_lowercase().contains("message"));
+ }
+ return;
+ }
  let cmd=|s|process(a,s,false,false);
  assert!(!cmd("Ich diktiere einen Befehl."));
  assert!(!cmd("Befehlshaber"));
@@ -82,7 +103,7 @@ async fn main(){
  ENDPOINT.set((format!("http://{}",socket.local_addr().unwrap()),"test".into())).unwrap();
  let mock=std::thread::spawn(move||{
  use std::io::{BufRead,Read,Write};
- for answer in ["Ich rede es ein.","Ich diktiere.","Bonjour."]{
+ for answer in ["Ich rede es ein.","Ich diktiere.","Bonjour.","I am dictating.","Ich diktiere.","I am dictating."]{
  let (mut stream,_)=socket.accept().unwrap();
  let mut reader=std::io::BufReader::new(&stream);
  let mut len=0;
@@ -97,6 +118,12 @@ async fn main(){
  assert!(auth);
  let mut buf=vec![0;len];reader.read_exact(&mut buf).unwrap();
  let input:Value=serde_json::from_slice(&buf).unwrap();
+ let prompt=input["messages"][0]["content"].as_str().unwrap();
+ if answer=="I am dictating."{
+ assert!(prompt.contains("Output ONLY the English translation"));
+ assert!(!prompt.contains("Keep original wording"));
+ assert!(!prompt.contains("recognition errors only"));
+ }else if answer!="Bonjour."{assert!(prompt.contains("Never translate"))}
  if answer=="Bonjour."{assert!(input["messages"][0]["content"].as_str().unwrap().contains("French"))}
  let data=json!({"choices":[{"finish_reason":"stop","message":{"content":answer}}]}).to_string();
  write!(stream,"HTTP/1.1 200 OK\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{}",data.len(),data).unwrap();
@@ -106,6 +133,14 @@ async fn main(){
  assert_eq!(edit(a,"Ich diktiere",false).await.unwrap().final_text,"Ich diktiere");
  assert_eq!(edit(a,"ich diktiere",false).await.unwrap().final_text,"Ich diktiere.");
  assert_eq!(edit(a,"Hallo",true).await.unwrap().final_text,"Bonjour.");
+ let mut settings=read(a);
+ settings.target="English".into();
+ settings.translation=2;
+ settings.exact=true;
+ save(a,&settings).unwrap();
+ for (alt,result) in [(true,"I am dictating."),(false,"Ich diktiere."),(true,"I am dictating.")]{
+ assert_eq!(edit(a,"Ich diktiere.",alt).await.unwrap().final_text,result);
+ }
  mock.join().unwrap();
  println!("Command routing, raw mode, offline failure, wording guard and translation OK.");
 }

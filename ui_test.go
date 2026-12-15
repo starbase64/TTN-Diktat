@@ -36,7 +36,7 @@ func TestDisplayLanguage(t *testing.T) {
 	}
 }
 func TestEngineArchive(t *testing.T) {
-	if !verify("engine.zip", "5791644820bb2a1b6a790ffd4a18687bf3624c57a29cb7a74bf63dfc192c40ce") {
+	if !verify("engine.zip", "489e93c8e9246ace5cfeb8c0adabf5052a9df0d7d50b3e4f90c6fa18ec97e073") {
 		t.Fatal("engine checksum")
 	}
 	dir := t.TempDir()

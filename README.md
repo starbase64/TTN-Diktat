@@ -35,6 +35,8 @@ Ziehe TTN Diktat in den Ordner Programme. Die Apps sind ad hoc signiert und nich
 
 ## Windows
 
+**Ab Version 1.3.1** übernimmt TTN Diktat die Tastenbelegung. Stelle unter Allgemein die Sprache ein, die du sprichst. Unter KI-Assistent wählst du die Zielsprache für AltGr, standardmäßig Englisch. Die globale Whisper-Übersetzung ist deaktiviert. Verwende die Desktop-Verknüpfung TTN Diktat, damit der Tastendienst und das lokale Modell mitstarten.
+
 1. Verwende Windows 10 oder 11 auf einem x64-PC mit Mikrofon, WebView2 und aktuellem Vulkan-Grafiktreiber. Empfohlen wird eine leistungsfähige Grafikkarte. Für die Ersteinrichtung brauchst du Internet und mindestens 8 GB freien Speicher.
 2. Beende eine laufende TTN-Version. Starte **TTN-Diktat-Setup.exe** und bestätige die Installation. Das Setup ist nicht digital signiert. Der Erstdownload umfasst rund 5,8 GB. Eine vollständige Vorinstallation behält ihre Modelle. Nach der Installation oder Aktualisierung bestätigt ein Dialog den Start. Mit OK läuft die App weiter.
 3. Klicke zum Testen in den Windows-Editor. Halte die gewünschte Taste allein gedrückt und warte auf die Aufnahmeanzeige.

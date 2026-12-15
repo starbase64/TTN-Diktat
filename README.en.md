@@ -34,6 +34,8 @@ Drag TTN Diktat to Applications. Ad hoc signatures without Apple notarization ma
 
 ## Windows
 
+**Starting with 1.3.1**, TTN Diktat manages the Windows hotkeys. Select the language you speak in General. Set the right Alt target in AI assistant, English by default. Global Whisper translation is disabled. Start from the TTN Diktat desktop shortcut so that the keyboard handler and local model start together.
+
 1. Use Windows 10 or 11 x64 with a microphone, WebView2 and an up-to-date Vulkan graphics driver. A capable GPU is recommended. Allow at least 8 GB of free storage and an internet connection for setup.
 2. Quit any running copy of TTN Diktat. Run **TTN-Diktat-Setup.exe** and confirm installation. The executable is unsigned. The first setup downloads about 5.8 GB. A complete existing installation keeps its models. After setup or an upgrade, a dialog confirms startup. Click OK to keep running in the background.
 3. Open Notepad, click in the document and hold one of the keys below. Wait for the recording indicator, speak German, release the key and keep focus in the field until the text appears.

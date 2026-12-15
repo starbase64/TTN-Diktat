@@ -17,7 +17,7 @@ func installEngine() {
 	mkdir(ud)
 	save(archive, payload)
 	defer os.Remove(archive)
-	check(verify(archive, "5791644820bb2a1b6a790ffd4a18687bf3624c57a29cb7a74bf63dfc192c40ce"), tr("Beschädigtes Installationspaket.", "Damaged installation package."))
+	check(verify(archive, "489e93c8e9246ace5cfeb8c0adabf5052a9df0d7d50b3e4f90c6fa18ec97e073"), tr("Beschädigtes Installationspaket.", "Damaged installation package."))
 	unpack(archive, dir)
 	check(exists(join(dir, "TTN-Engine.exe")), "TTN-Engine.exe missing")
 	save(join(dir, "portable"), []byte("Handy Portable Mode"))
