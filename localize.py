@@ -117,3 +117,70 @@ edit(about,'<h2 className="font-semibold">TTN Diktat</h2>','''<h2 className="fon
             <button type="button" className="rounded-lg border px-3 py-2 text-sm cursor-pointer" key={action} onClick={()=>void invoke("ttn_update",{action})}>{label}</button>)}
         </div>''')
 edit('src-tauri/Cargo.toml','crate-type = ["staticlib", "cdylib", "rlib"]','crate-type = ["rlib"]')
+# Keep the upstream version for compatibility checks only.
+import re,struct,zlib
+p=Path("src-tauri/tauri.conf.json")
+j=json.loads(p.read_text(encoding="utf-8"))
+j['productName']='TTN Diktat'
+j['identifier']='de.starbase64.ttndiktat'
+del j['bundle']['windows']['signCommand']
+p.write_text(json.dumps(j,indent=2),encoding='utf-8')
+edit("index.html","<title>handy</title>","<title>TTN Diktat</title>")
+edit("src-tauri/src/tray.rs",'format!("Handy v{}", env!("CARGO_PKG_VERSION"))','"TTN Diktat 1.2.0".to_string()')
+edit("src-tauri/src/tray.rs","Handy v{} (Dev)","TTN Diktat (Dev) {}")
+edit("src/components/Sidebar.tsx",'import HandyHand from "./icons/HandyHand";','import { Mic as HandyHand } from "lucide-react";')
+Path('src/components/icons/HandyTextLogo.tsx').write_text('''export default function TTNWordmark({width,height,className}:{width?:number;height?:number;className?:string}) {
+ return <svg viewBox="0 0 152 46" width={width||152} height={height} className={className} aria-label="TTN Diktat">
+ <rect x="1" y="5" width="36" height="36" rx="10" fill="#087E80"/>
+ <path stroke="white" strokeWidth="3" strokeLinecap="round" d="M9 21v4m5-9v14m5-18v22m5-16v10m5-8v6"/>
+ <text x="44" y="30" fill="currentColor" fontFamily="Segoe UI, sans-serif" fontSize="21" fontWeight="700">TTN Diktat</text>
+ </svg>
+}''',encoding='utf-8')
+for loc in ('de','en'):
+ p=Path('src/i18n/locales/'+loc+'/translation.json')
+ content=p.read_text(encoding='utf-8')
+ j=json.loads(re.sub(r'\bHandy\b','TTN Diktat',content))
+ j['whatsNew']['title']='Neu in TTN Diktat 1.2.0' if loc=='de' else 'New in TTN Diktat 1.2.0'
+ a=j['settings']['about']
+ a['supportDevelopment']=json.loads(content)['settings']['about']['supportDevelopment']
+ a['sourceCode']['title']='Handy-Quellcode' if loc=='de' else 'Handy source code'
+ a['sourceCode']['description']='Originalprojekt von CJ Pais' if loc=='de' else 'Original project by CJ Pais'
+ p.write_text(json.dumps(j,ensure_ascii=False,indent=2),encoding='utf-8')
+edit('src/components/settings/AppLanguageSelector.tsx','SUPPORTED_LANGUAGES.map','SUPPORTED_LANGUAGES.filter(lang=>["de","en"].includes(lang.code)).map')
+edit(about,'import { invoke }','import { WhatsNewModal } from "../../whats-new/WhatsNewModal";\nimport { findLatestReleaseNote } from "../../whats-new/releaseNotes";\nimport { invoke }')
+edit(about,'const de=i18n.language.startsWith("de");','const de=i18n.language.startsWith("de");\n  const [news, setNews]=useState(false);\n  const latest=findLatestReleaseNote();')
+edit(about,'<ShowWhatsNewOnUpdate', '''{latest && <><button type="button" className="text-sm cursor-pointer underline" onClick={()=>setNews(true)}>{de?"Was ist neu?":"What's new?"}</button><WhatsNewModal open={news} onDismiss={()=>setNews(false)} note={latest}/></>}
+        <ShowWhatsNewOnUpdate''')
+edit(about,'v{version}','1.2.0 · Handy {version}')
+edit('src/components/whats-new/WhatsNewModal.tsx','? "## Dateien', '? "## TTN Diktat\\n\\nDie Oberfläche folgt der Windows-Sprache. Nach dem Start bleibt TTN Diktat im Infobereich neben der Uhr. Halte die rechte Strg-Taste für deutschen Text oder AltGr für eine englische Übersetzung. Unter **Info** findest du die Updateprüfung.\\n\\n## Dateien')
+p=Path('src/content/release-notes/0.10.0.md')
+p.write_text("""## TTN Diktat
+
+The interface follows your Windows display language. After startup, TTN Diktat stays in the notification area. Hold right Ctrl for German text or right Alt for an English translation. Open **About** to check for updates.
+
+"""+re.sub(r'!\[.*?\]\(.*?\)','',p.read_text(encoding='utf-8')).replace('Handy','TTN Diktat'),encoding='utf-8')
+# Draw a separate status glyph at each native icon size.
+def png(n,color):
+ def chunk(tag,data):
+  return struct.pack('>I',len(data))+tag+data+struct.pack('>I',zlib.crc32(tag+data)&0xffffffff)
+ raw=bytearray()
+ for y in range(n):
+  raw.append(0)
+  for x in range(n):
+   u,v=abs((x+.5)/n-.5),abs((y+.5)/n-.5)
+   inside=max(u-.25,0)**2+max(v-.25,0)**2<=.24**2
+   line=any(abs(u-pos)<.047 and v<height for pos,height in [(0,.33),(.15,.23),(.3,.11)])
+   raw.extend((255,255,255,255) if line else (*color,255) if inside else (0,0,0,0))
+ return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b'')
+idle=(8,126,128)
+for p in Path("src-tauri/resources").glob("*.png"):
+ color=(200,40,58) if 'recording' in p.name else (47,83,195) if 'transcribing' in p.name else (201,101,12) if 'warning' in p.name else idle
+ p.write_bytes(png(64,color))
+for f,n in [('icon',256),('32x32',32),('128x128',128),('128x128@2x',256)]:Path('src-tauri/icons/'+f+'.png').write_bytes(png(n,idle))
+sizes=[16,24,32,48,64,128,256]
+entries=b'';data=b''
+for n in sizes:
+ b=png(n,idle)
+ entries+=struct.pack('<BBBBHHII',n%256,n%256,0,0,1,32,len(b),6+16*len(sizes)+len(data))
+ data+=b
+Path('src-tauri/icons/icon.ico').write_bytes(struct.pack('<HHH',0,1,len(sizes))+entries+data)
