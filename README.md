@@ -4,6 +4,20 @@
 
 [Windows-Installer herunterladen](https://github.com/starbase64/TTN-Diktat/releases/latest/download/TTN-Diktat-Setup.exe) · [Alle Versionen und Prüfsummen](https://github.com/starbase64/TTN-Diktat/releases) · [English guide](README.en.md)
 
+## Windows 1.3.3 · Grafikspeicher für Qwen
+
+Bei jedem Start prüft TTN Diktat die von Vulkan gemeldete Speicherkapazität und die freie Reserve. Bei einer einzelnen NVIDIA-Karte fließt nach Möglichkeit zusätzlich der freie Speicher laut nvidia-smi ein. Kleine Karten übernehmen nur einen Teil des Modells. Reicht der Speicher nicht aus oder scheitert der GPU-Start, versucht die App den CPU-Betrieb.
+
+Unter **Start → TTN Diktat - KI-Speicher** stehen drei Einstellungen zur Wahl.
+
+- **Automatisch** ist voreingestellt. Sind OBS Studio oder Adobe Premiere Pro beim Start bereits geöffnet, greift das sparsame Profil.
+- **Sparsam** beschränkt Qwen auf höchstens sechs GPU-Schichten. Das empfiehlt sich auch, wenn du OBS oder Premiere erst später öffnest.
+- **Nur CPU** führt Qwen auf dem Prozessor aus. Die Spracherkennung hat eigene Einstellungen.
+
+Nach dem Speichern die App im Infobereich beenden und über die Desktop-Verknüpfung neu starten. Die Auswahl gilt für diese Sitzung, auch nach einer Ruhepause. Das Fenster zeigt die gewählte Aufteilung und, sofern verfügbar, die Speichermessung beim Start. Die Reserve ist eine Schätzung. Je nach CPU kann die Textbearbeitung länger dauern. Die automatische Entladung nach Inaktivität bleibt aktiv, sofern du sie nicht deaktiviert hast.
+
+Zum manuellen Update TTN Diktat über das Symbol neben der Uhr beenden und **TTN-Diktat-Setup.exe** ausführen. Die Modelle einer vollständigen Installation bleiben erhalten. Das Setup ist unsigniert. Die unveränderte Sprach-Engine zeigt intern weiterhin 1.3.1 an. Die Version des Starters steht im Fenster KI-Speicher.
+
 ## Windows · KI-Speicher und Prozessverwaltung
 
 - Beim Beenden von TTN Diktat räumt Windows auch nach einem unerwarteten Abbruch die zugehörigen Unterprozesse auf.
@@ -11,7 +25,6 @@
 - Nach fünf Minuten ohne KI-Anfrage entlädt der lokale Server Qwen. Beim nächsten Einsatz lädt er es selbst wieder. Dadurch kann das erste Diktat nach einer Pause etwas länger dauern. Ein laufender llama-server.exe im Ruhezustand ist normal.
 - Unter **Start → TTN Diktat - KI-Speicher** siehst du den Modellstatus und wählst 1, 5, 10, 15, 30 Minuten oder „Dauerhaft geladen“. Nach dem Speichern TTN Diktat über das Infobereichssymbol beenden und neu starten.
 
-Zum manuellen Update TTN Diktat über das Symbol neben der Uhr beenden und **TTN-Diktat-Setup.exe** ausführen. Die Modelle einer vollständigen Installation bleiben erhalten. Das Setup ist unsigniert. Die eingebettete Sprach-Engine ist unverändert und zeigt intern weiterhin 1.3.1 an. Die Versionsnummer des Starters steht im Fenster KI-Speicher.
 
 ## Diktat und Sprachbefehle
 

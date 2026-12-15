@@ -91,15 +91,17 @@ func TestWindowsDialog(t *testing.T) {
 		dir := join(base, "TTN-Diktat")
 		mkdir(dir)
 		save(join(dir, "idle-minutes.txt"), []byte("10"))
+		save(join(dir, "gpu-profile.txt"), []byte("eco"))
 		script := strings.Replace(powerForm, "$null=$form.ShowDialog()", `
-$form.Add_Shown({$ok.PerformClick()})
+if($gpu.SelectedIndex -ne 1){throw "profile"}
+$form.Add_Shown({$gpu.SelectedIndex=2;$ok.PerformClick()})
 $null=$form.ShowDialog()`, 1)
 		cmd := hidden(join(sys, "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-STA", "-Command", script)
 		cmd.Env = append(os.Environ(), "TTN_MENU_LANG="+lang)
 		if out, e := cmd.CombinedOutput(); e != nil {
 			t.Fatal(string(out), e)
 		}
-		if idleSeconds(join(dir, "idle-minutes.txt")) != "600" {
+		if profile(join(dir, "gpu-profile.txt")) != "cpu" || idleSeconds(join(dir, "idle-minutes.txt")) != "600" {
 			t.Fatal("settings changed")
 		}
 	}

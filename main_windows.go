@@ -145,31 +145,8 @@ func run(reason string) {
 	key := hex.EncodeToString(secret)
 	fmt.Println(tr("Lade lokale KI. Bitte warten ...", "Loading local AI. Please wait ..."))
 	seconds := idleSeconds(join(root, "idle-minutes.txt"))
-	ai := hidden(join(root, "KI", "llama-server.exe"), "-m", join(root, "Qwen.gguf"), "--host", "127.0.0.1", "--port", port, "--api-key", key, "--alias", "ttn", "-ngl", "99", "-c", "8192", "-np", "1", "--no-webui", "--sleep-idle-seconds", seconds)
-	must(ai.Start())
+	ai, done := launchQwen(port, server, key, seconds)
 	defer ai.Process.Kill()
-	done := make(chan error, 1)
-	go func() { done <- ai.Wait() }()
-	ready := false
-	for i := 0; i < 180; i++ {
-		time.Sleep(500 * time.Millisecond)
-		select {
-		case err := <-done:
-			panic(fmt.Sprintf("KI-Start fehlgeschlagen (%v). Vulkan-Grafiktreiber prüfen.", err))
-		default:
-		}
-		req, _ := http.NewRequest("GET", server+"/v1/models", nil)
-		req.Header.Set("Authorization", "Bearer "+key)
-		r, e := local.Do(req)
-		if e == nil {
-			r.Body.Close()
-			if r.StatusCode == 200 {
-				ready = true
-				break
-			}
-		}
-	}
-	check(ready, "Lokales Sprachmodell ist nicht bereit.")
 	go watchModel(server, key, join(root, "qwen-state.txt"), seconds)
 	go http.Serve(listener, handler(server, key))
 	fmt.Println(tr("Starte TTN Diktat ...", "Starting TTN Diktat ..."))

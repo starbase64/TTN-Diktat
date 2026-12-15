@@ -84,7 +84,7 @@ $form.FormBorderStyle='FixedDialog'
 $form.MaximizeBox=$false
 $form.MinimizeBox=$false
 $form.Font=New-Object Drawing.Font('Segoe UI',10)
-$form.ClientSize=New-Object Drawing.Size(450,255)
+$form.ClientSize=New-Object Drawing.Size(470,412)
 function AddField($type,$x,$y,$w,$h,$text){
  $ctrl=New-Object ("Windows.Forms."+$type)
  $ctrl.SetBounds($x,$y,$w,$h)
@@ -103,10 +103,20 @@ foreach($v in $values){
 }
 $saved=Get-Content $file -ErrorAction SilentlyContinue
 $box.SelectedIndex=if($values -contains $saved){[array]::IndexOf($values,$saved)}else{1}
-$hint=AddField Label 20 132 410 64 $(if($de){'Änderungen gelten ab dem nächsten Start. Nach einer Pause kann die erste KI-Anfrage etwas länger dauern.'}else{'Changes apply after restarting TTN Diktat. The first AI request after a pause may take longer.'})
-$ok=AddField Button 315 205 115 34 $(if($de){'Speichern'}else{'Save'})
+$gpuFile=Join-Path $dir 'gpu-profile.txt'
+$gpuLabel=AddField Label 20 133 430 25 $(if($de){'Grafikspeicher für Qwen'}else{'GPU memory for Qwen'})
+$gpu=AddField ComboBox 20 160 430 30 ''
+$gpu.DropDownStyle='DropDownList'
+$profiles=@('auto','eco','cpu')
+if($de){$gpu.Items.AddRange([object[]]@('Automatisch (empfohlen)','Sparsam für Streaming und Videoschnitt','Nur CPU'))}
+else{$gpu.Items.AddRange([object[]]@('Automatic (recommended)','Low VRAM for streaming and editing','CPU only'))}
+$choice=Get-Content $gpuFile -ErrorAction SilentlyContinue
+$gpu.SelectedIndex=if($profiles -contains $choice){[array]::IndexOf($profiles,$choice)}else{0}
+$device=AddField Label 20 209 430 61 ''
+$hint=AddField Label 20 274 430 84 $(if($de){'Beim Start prüft die Automatik den freien Speicher und erkennt OBS und Premiere. Änderungen gelten nach einem Neustart von TTN Diktat.'}else{'Automatic mode checks free memory, OBS and Premiere at startup. Restart TTN Diktat to apply changes.'})
+$ok=AddField Button 335 361 115 34 $(if($de){'Speichern'}else{'Save'})
 $ok.Add_Click({
- try{[IO.File]::WriteAllText($file,$values[$box.SelectedIndex]);$form.Close()}
+ try{[IO.File]::WriteAllText($gpuFile,$profiles[$gpu.SelectedIndex]);[IO.File]::WriteAllText($file,$values[$box.SelectedIndex]);$form.Close()}
  catch{[Windows.Forms.MessageBox]::Show($_.Exception.Message)}
 })
 $form.AcceptButton=$ok
@@ -119,6 +129,10 @@ $refresh={
   $s=$Matches[2]
   $parent=Get-Process -Id ([int]$Matches[1]) -ErrorAction SilentlyContinue
   if($parent){$state=$s}
+ }
+ $device.Text=''
+ if($state -ne 'off'){
+  $device.Text=Get-Content (Join-Path $dir 'qwen-device.txt') -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
  }
  $status.Text='Qwen · '+$(switch($state){
   'sleep' {if($de){'Entladen'}else{'Unloaded'}}

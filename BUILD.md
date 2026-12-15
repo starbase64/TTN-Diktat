@@ -1,8 +1,8 @@
-# TTN Diktat 1.3.2
+# TTN Diktat 1.3.3
 
 ## Build the launcher and installer
 
-Use Go 1.27.5. Download [engine.zip](https://github.com/starbase64/TTN-Diktat/releases/download/v1.3.2/engine.zip) from this release into the repository root. This is the Windows engine built from Handy with the changes in localize.py. The engine is embedded by Go. End users only need TTN-Diktat-Setup.exe.
+Use Go 1.27.5. Download [engine.zip](https://github.com/starbase64/TTN-Diktat/releases/download/v1.3.3/engine.zip) from this release into the repository root. This is the Windows engine built from Handy with the changes in localize.py. The engine is embedded by Go. End users only need TTN-Diktat-Setup.exe.
 
 On Windows x64, run the following in PowerShell.
 
@@ -17,13 +17,13 @@ For cross-compilation, run tests on the host first, then set GOOS=windows and GO
 
 ## Build the engine from source
 
-The [Windows workflow](.github/workflows/windows.yml) checks out [Handy v0.10.3](https://github.com/cjpais/Handy/tree/v0.10.3), runs localize.py in its root and builds the frontend and Rust runtime. Follow those steps on Windows or run the workflow manually on your fork. Use the complete TTN-Engine artifact ZIP. A new build will have a different hash. After reviewing the output, update the digest in package_windows.go and ui_test.go. The release workflow checks a specific archive and installer for v1.3.2 only.
+The [Windows workflow](.github/workflows/windows.yml) checks out [Handy v0.10.3](https://github.com/cjpais/Handy/tree/v0.10.3), runs localize.py in its root and builds the frontend and Rust runtime. Follow those steps on Windows or run the workflow manually on your fork. Use the complete TTN-Engine artifact ZIP. A new build will have a different hash. After reviewing the output, update the digest in package_windows.go and ui_test.go. The release workflow checks a specific archive and installer for v1.3.3 only.
 
 See [the model catalog](updates/models.json) for the initial model hashes. The public updater targets starbase64/TTN-Diktat. Forks must configure their own update channel and distinguish their branding.
 
 ## Mac and command tests
 
-Version 1.3.2 is a Windows-only patch. For the published Mac packages use the v1.3.0 tag.
+Version 1.3.3 is a Windows-only patch. For the published Mac packages use the v1.3.0 tag.
 
 Run `python3 tests/commands.py` with stable Rust and Cargo. It tests the command router with a temporary profile, including a simulated local model that attempts to paraphrase a dictation.
 
