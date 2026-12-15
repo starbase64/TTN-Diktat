@@ -10,7 +10,7 @@ TTN Diktat is independently maintained by starbase64. The [MIT license](LICENSE)
 | [Silero VAD](https://github.com/snakers4/silero-vad) | Voice activity detection | [MIT](licenses/Silero.txt) |
 | [React](https://github.com/facebook/react), [Lucide](https://lucide.dev/) and [Tauri](https://github.com/tauri-apps/tauri) | UI | [React](licenses/React.txt), [Lucide](licenses/Lucide.txt), [Tauri](licenses/Tauri.txt) |
 | [Whisper](https://github.com/openai/whisper) | German speech recognition | [MIT](licenses/Whisper.txt) |
-| [llama.cpp b13304](https://github.com/ggml-org/llama.cpp/releases/tag/b13304) | Local inference with Vulkan | [MIT](licenses/llama.cpp.txt), [LLVM OpenMP](LICENSE-LLVM-OpenMP) |
+| [llama.cpp b13304](https://github.com/ggml-org/llama.cpp/releases/tag/b13304) | Local inference with Vulkan, Metal or CPU | [MIT](licenses/llama.cpp.txt), [LLVM OpenMP](LICENSE-LLVM-OpenMP) |
 | [Qwen2.5 7B Instruct GGUF](https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF) | Editing and translation | [Apache 2.0](licenses/Apache-2.0.txt) |
 
-The setup retrieves the upstream Handy MSI for runtime files, llama.cpp and the two large model files separately. The [Handy Rust dependencies](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/Cargo.lock) and [frontend dependencies](https://github.com/cjpais/Handy/blob/v0.10.3/bun.lock) are pinned by the upstream project. The upstream donation link remains available in About.
+The Windows setup retrieves the upstream Handy MSI for runtime files, llama.cpp and the two large model files separately. The [Handy Rust dependencies](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/Cargo.lock) and [frontend dependencies](https://github.com/cjpais/Handy/blob/v0.10.3/bun.lock) are pinned by the upstream project. The upstream donation link remains available in About.

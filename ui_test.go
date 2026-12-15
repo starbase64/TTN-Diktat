@@ -2,7 +2,9 @@ package main
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestDisplayLanguage(t *testing.T) {
@@ -34,7 +36,7 @@ func TestDisplayLanguage(t *testing.T) {
 	}
 }
 func TestEngineArchive(t *testing.T) {
-	if !verify("engine.zip", "893508bedf8ff8ad9d5ec45b498ea29eb58587ddce351762fe603e4b6276160d") {
+	if !verify("engine.zip", "5791644820bb2a1b6a790ffd4a18687bf3624c57a29cb7a74bf63dfc192c40ce") {
 		t.Fatal("engine checksum")
 	}
 	dir := t.TempDir()
@@ -45,5 +47,41 @@ func TestEngineArchive(t *testing.T) {
 		if !exists(filepath.Join(dir, p)) {
 			t.Fatal(p)
 		}
+	}
+}
+
+func TestCompletion(t *testing.T) {
+	defer func() { language = "en" }()
+	for _, lang := range []string{"en", "de"} {
+		language = lang
+		if completion("", true) != "" || completion("", false) != "" {
+			t.Fatal("ordinary launch")
+		}
+		for _, reason := range []string{"install", "update"} {
+			ok, failed := completion(reason, true), completion(reason, false)
+			if !strings.Contains(ok, tr("und gestartet", "and started")) || !strings.Contains(ok, tr("Uhr", "notification area")) || strings.Contains(failed, tr("und gestartet", "and started")) || !strings.Contains(failed, tr("fehlgeschlagen", "failed")) || strings.Contains(ok, version) != (reason == "update") {
+				t.Fatal(ok, failed)
+			}
+		}
+	}
+}
+
+func TestWaitStarted(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "ready")
+	stopped, done := make(chan error, 1), make(chan error, 1)
+	if waitStarted(marker, stopped, done, time.Millisecond) == nil {
+		t.Fatal("missing signal")
+	}
+	save(marker, []byte("1"))
+	if err := waitStarted(marker, stopped, done, time.Second); err != nil {
+		t.Fatal(err)
+	}
+	stopped <- nil
+	if waitStarted(marker, stopped, done, time.Second) == nil {
+		t.Fatal("early exit")
+	}
+	done <- nil
+	if waitStarted(marker, stopped, done, time.Second) == nil {
+		t.Fatal("AI exited")
 	}
 }

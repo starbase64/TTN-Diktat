@@ -2,8 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"strings"
+	"time"
 )
 
 var language = "en"
@@ -69,5 +71,45 @@ func firstNotes(path string) {
 		s["whats_new_last_seen_version"] = ""
 		d["ttn_edition"] = version
 		writeJSON(path, d)
+	}
+}
+
+func completion(reason string, started bool) string {
+	if reason == "" {
+		return ""
+	}
+	done := tr("TTN Diktat wurde installiert", "TTN Diktat has been installed")
+	if reason == "update" {
+		done = tr("TTN Diktat wurde auf Version "+version+" aktualisiert", "TTN Diktat has been updated to version "+version)
+	}
+	if !started {
+		return done + tr(". Der Start ist fehlgeschlagen.", ". Startup failed.")
+	}
+	return done + tr(" und gestartet.\n\nDu findest das Wellenform-Symbol neben der Uhr, eventuell unter dem kleinen Pfeil.\n\nRechte Strg-Taste halten zum Diktieren, AltGr zum Übersetzen. Mit OK läuft TTN Diktat im Hintergrund weiter.", " and started.\n\nLook for the waveform icon in the notification area. You may need to show hidden icons.\n\nHold right Ctrl to dictate or right Alt to translate. TTN Diktat keeps running after you click OK.")
+}
+
+// A running process alone is insufficient. The engine writes a per-launch
+// marker after its tray, settings window and overlay have been initialized.
+func waitStarted(marker string, stopped, done <-chan error, limit time.Duration) error {
+	timeout := time.NewTimer(limit)
+	defer timeout.Stop()
+	poll := time.NewTicker(100 * time.Millisecond)
+	defer poll.Stop()
+	for {
+		select {
+		case <-stopped:
+			return errors.New("TTN Diktat konnte nicht starten. WebView2 prüfen und andere Instanzen beenden.")
+		case <-done:
+			return errors.New("Lokale KI wurde beendet.")
+		default:
+		}
+		if exists(marker) {
+			return nil
+		}
+		select {
+		case <-timeout.C:
+			return errors.New(tr("Keine Startbestätigung erhalten.", "No startup confirmation received."))
+		case <-poll.C:
+		}
 	}
 }

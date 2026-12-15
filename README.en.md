@@ -1,13 +1,41 @@
 # TTN Diktat
 
-**Speak German and write in German or English.** TTN Diktat inserts the result into the active Windows text field. Speech recognition, editing and translation run locally.
+**Speak German and write in German or English.** TTN Diktat inserts the result into the active Windows or macOS text field. Speech recognition, editing and translation run locally.
 
 [Download for Windows x64](https://github.com/starbase64/TTN-Diktat/releases/latest/download/TTN-Diktat-Setup.exe) · [Releases and checksums](https://github.com/starbase64/TTN-Diktat/releases) · [Deutsche Anleitung](README.md)
 
-## Getting started
+## Dictation and voice commands
+
+Open **AI assistant** to set separate levels for dictation and translation. Level 0 keeps raw dictation or requests literal translation. Level 1 allows punctuation and capitalization. With **Preserve wording** enabled, level 2 rejects changes to the words in a transcript. Levels 3 to 5 allow grammar fixes, smoother prose and professional rewriting. Style preferences guide the local model.
+
+Hold the dictation key for one command at a time. The default wake word is “Befehl”, with “Command” as an alias. You can set your own word. These commands use local patterns and work without Qwen.
+
+| Say | Effect |
+| --- | --- |
+| Command, correction level two | Set the dictation level |
+| Command, less correction | Choose a level by voice or click, or press Esc to cancel |
+| Command, translate to French | Set the translation language |
+| Command, never replace dictate with speak | Protect a term in the transcript |
+| Command, undo | Revert the last assistant change |
+| Command, open settings | Open the main window |
+| Command, check for updates | Request a check or open GitHub releases on Mac |
+| Command, autostart on | Request launch at login |
+
+Use an English-capable model and English input language for spoken English commands. The default input language is German. A recognized wake word prevents insertion. While a question is open, your next recording is treated as an answer. If speech recognition misses the wake word the command may appear as dictation. Check before sending. Feedback can be visual, spoken locally or both. The optional comparison keeps the last pair in memory. Settings and rules are stored in the local profile.
+
+## macOS 14 and later · Test builds
+
+[Apple Silicon](https://github.com/starbase64/TTN-Diktat/releases/download/v1.3.0/TTN-Diktat-1.3.0-macOS-arm64.dmg) · [Intel](https://github.com/starbase64/TTN-Diktat/releases/download/v1.3.0/TTN-Diktat-1.3.0-macOS-x86_64.dmg)
+
+Drag TTN Diktat to Applications. Ad hoc signatures without Apple notarization may prevent launch. Grant microphone and accessibility permissions for recording and pasting. Select a multilingual speech model such as Whisper Large v3. Download Qwen (about 4.7 GB) in **AI assistant** for editing and translation. Use the waveform in the menu bar for settings. Mac updates are manual through GitHub.
+
+- Hold **⌥ Space** for dictation.
+- Hold **⇧ ⌥ Space** for translation.
+
+## Windows
 
 1. Use Windows 10 or 11 x64 with a microphone, WebView2 and an up-to-date Vulkan graphics driver. A capable GPU is recommended. Allow at least 8 GB of free storage and an internet connection for setup.
-2. Quit any running copy of TTN Diktat. Run **TTN-Diktat-Setup.exe** and confirm installation. The executable is unsigned. The first setup downloads about 5.8 GB. A complete existing installation keeps its models.
+2. Quit any running copy of TTN Diktat. Run **TTN-Diktat-Setup.exe** and confirm installation. The executable is unsigned. The first setup downloads about 5.8 GB. A complete existing installation keeps its models. After setup or an upgrade, a dialog confirms startup. Click OK to keep running in the background.
 3. Open Notepad, click in the document and hold one of the keys below. Wait for the recording indicator, speak German, release the key and keep focus in the field until the text appears.
 
 | Key | Result |
@@ -16,7 +44,7 @@
 | Right Alt (AltGr) | English translation |
 | Esc while holding | Cancel recording |
 
-Holding a key for roughly a third of a second can start recording unintentionally. Check names, numbers and negations before sending. If processing fails, the original German transcript may be inserted. Protected fields and elevated apps can block pasting.
+Holding a key for roughly a third of a second can start recording unintentionally. Check names, numbers and negations before sending. If the local AI fails, dictation falls back to the original and translation inserts nothing. Protected fields and elevated apps can block pasting.
 
 ## Settings and updates
 

@@ -183,5 +183,5 @@ func apply(self string) {
 	os.Remove(p)
 	startup()
 	fmt.Println("Aktualisiert auf", version)
-	run()
+	run("update")
 }

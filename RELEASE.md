@@ -1,17 +1,15 @@
-## TTN Diktat für Windows x64
+## Deutsch
 
-**[Installer herunterladen](https://github.com/starbase64/TTN-Diktat/releases/download/v1.2.0/TTN-Diktat-Setup.exe)** · [Deutsche Anleitung](https://github.com/starbase64/TTN-Diktat/blob/v1.2.0/README.md)
+- Nach Installation und Update bestätigt das Windows-Setup den Start. Bestehende Modelle bleiben bei einem vollständigen Update erhalten.
+- Der KI-Assistent regelt Diktat und Übersetzung getrennt von Stufe 0 bis 5. Für die originale Erkennung wähle beim Diktat Stufe 0.
+- Sage „Befehl, Korrektur Stufe zwei“ oder „Befehl, rückgängig“. Bei erkannten Befehlen erscheint die Rückmeldung separat. Prüfe den Text vor dem Senden, denn auch das Codewort kann falsch erkannt werden.
+- Erste Mac-Testversionen für Apple Silicon (arm64) und Intel (x86_64), ab macOS 14. Ziehe die App in Programme. Wähle ein deutsches oder mehrsprachiges Erkennungsmodell. Lade für Korrektur und Übersetzung Qwen im KI-Assistenten. Halte ⌥ Leertaste für Diktat oder ⇧ ⌥ Leertaste für Übersetzung.
+- Windows-Setup ohne Herausgebersignatur. Mac-Apps sind lokal signiert, ohne Apple Developer ID und ohne Notarisierung. macOS kann den Start blockieren.
 
-Halte die rechte Strg-Taste für korrigierten deutschen Text oder AltGr für eine englische Übersetzung. Die Eingabesprache ist Deutsch. Die Oberfläche folgt der Windows-Sprache. Nach dem Start findest du die App neben der Uhr.
+## English
 
-Beende eine laufende Version vor der Installation. Der Erstdownload umfasst rund 5,8 GB. Die EXE ist nicht digital signiert. Dies ist die erste öffentliche Version. Die vollständige Installation und die Mikrofoneingabe wurden noch nicht auf unterschiedlichen PCs erprobt.
-
-## TTN Diktat for Windows x64
-
-**[Download the installer](https://github.com/starbase64/TTN-Diktat/releases/download/v1.2.0/TTN-Diktat-Setup.exe)** · [English guide](https://github.com/starbase64/TTN-Diktat/blob/v1.2.0/README.en.md)
-
-Speak German. Hold right Ctrl for corrected German or right Alt for English. The app uses German or English based on Windows display language and runs in the notification area.
-
-Quit any earlier version before installing. The initial download is approximately 5.8 GB. The installer is unsigned. This first public release has limited installation and microphone testing across PCs.
-
-The engine archive is for developers. The setup includes the engine. [Licenses and credits](https://github.com/starbase64/TTN-Diktat/blob/v1.2.0/THIRD_PARTY.md)
+- Windows setup confirms startup after installation and updates. Upgrading a complete installation keeps the models.
+- Set separate dictation and translation levels from 0 to 5 in AI assistant. Level 0 keeps the raw transcript in dictation mode.
+- Try “Command, correction level two” or “Command, undo”. Recognized commands get separate feedback. Review text before sending in case the wake word was misheard.
+- First Mac test builds for Apple Silicon (arm64) and Intel (x86_64), macOS 14 or later. Drag the app to Applications. Select a German or multilingual speech model. Download Qwen in AI assistant for editing and translation. Hold ⌥ Space to dictate or ⇧ ⌥ Space to translate.
+- Windows setup is unsigned. Mac apps have ad hoc signatures without an Apple Developer ID or notarization. macOS may block startup.

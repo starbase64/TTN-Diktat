@@ -24,7 +24,7 @@ var sys = join(os.Getenv("SystemRoot"), "System32")
 
 func ptr(s string) *uint16 { p, e := syscall.UTF16PtrFromString(s); must(e); return p }
 func msg(s string, flags uintptr) uintptr {
-	r, _, _ := user.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(ptr(localized(s)))), uintptr(unsafe.Pointer(ptr("TTN Diktat 1.2"))), flags|0x10000)
+	r, _, _ := user.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(ptr(localized(s)))), uintptr(unsafe.Pointer(ptr("TTN Diktat "+version))), flags|0x10000)
 	return r
 }
 func hidden(path string, args ...string) *exec.Cmd {
@@ -46,7 +46,7 @@ func setup(self string) {
 		copyFile(self, dst)
 		shortcut()
 		if !startup() {
-			run()
+			run("update")
 		}
 		return
 	}
@@ -87,7 +87,7 @@ func setup(self string) {
 	shortcut()
 	fmt.Println(tr("Installation fertig.", "Installation complete."))
 	mkdir(ud)
-	run()
+	run("install")
 }
 func shortcut() {
 	dst := join(root, "TTN-Diktat.exe")
@@ -114,7 +114,16 @@ func job() {
 		panic(e)
 	}
 }
-func run() {
+func run(reason string) {
+	defer func() {
+		if err := recover(); err != nil {
+			if reason != "" {
+				panic(completion(reason, false) + "\n\n" + fmt.Sprint(err))
+			}
+			panic(err)
+		}
+	}()
+
 	hd := locate(join(root, "Programm"), "TTN-Engine.exe")
 	list, e := hidden(join(sys, "tasklist.exe"), "/FI", "IMAGENAME eq TTN-Engine.exe", "/NH").Output()
 	must(e)
@@ -167,19 +176,29 @@ func run() {
 	go http.Serve(listener, handler(server, key))
 	fmt.Println(tr("Starte TTN Diktat ...", "Starting TTN Diktat ..."))
 	handy := hidden(hd, "--start-hidden")
+	marker := join(filepath.Dir(cfg), "ttn-started-"+key[:12])
+	defer os.Remove(marker)
+	handy.Env = append(os.Environ(), "TTN_LAUNCHER="+join(root, "TTN-Diktat.exe"), "TTN_URL="+server, "TTN_KEY="+key, "TTN_READY="+marker)
 	must(handy.Start())
 	defer handy.Process.Kill()
 	stopped := make(chan error, 1)
 	go func() { stopped <- handy.Wait() }()
-	time.Sleep(4 * time.Second)
-	select {
-	case <-stopped:
-		panic("TTN Diktat konnte nicht starten. WebView2 prüfen und andere Instanzen beenden.")
-	default:
-	}
+	must(waitStarted(marker, stopped, done, 60*time.Second))
+	os.Remove(marker)
 	detachConsole()
+	if note := completion(reason, true); note != "" {
+		msg(note, 64)
+	}
+	reason = ""
 	go monitor(join(filepath.Dir(cfg), "ttn-update.cmd.txt"))
-	toggle := func() { must(hidden(hd, "--toggle-post-process").Run()) }
+	toggle := func(k uintptr) {
+		flag := "--toggle-post-process"
+		if k == 0xa3 {
+			flag = "--toggle-transcription"
+		}
+		must(hidden(hd, flag).Run())
+	}
+	esc := false
 	for {
 		time.Sleep(20 * time.Millisecond)
 		select {
@@ -188,6 +207,12 @@ func run() {
 		case <-stopped:
 			return
 		default:
+		}
+		if pressed := down(27); pressed != esc {
+			esc = pressed
+			if esc && exists(join(filepath.Dir(cfg), "ttn-question")) {
+				_ = os.WriteFile(join(filepath.Dir(cfg), "ttn-cancel"), nil, 0600)
+			}
 		}
 		var k uintptr
 		if down(0xa3) {
@@ -222,7 +247,7 @@ func run() {
 			mode.Store(2)
 			fmt.Println("English")
 		}
-		toggle()
+		toggle(k)
 		cancel := false
 		for down(k) {
 			if down(27) {
@@ -238,7 +263,7 @@ func run() {
 			}
 		} else {
 			time.Sleep(140 * time.Millisecond)
-			toggle()
+			toggle(k)
 		}
 		time.Sleep(350 * time.Millisecond)
 	}
@@ -278,7 +303,7 @@ func main() {
 		if startup() {
 			return
 		}
-		run()
+		run("")
 	} else {
 		setup(self)
 	}

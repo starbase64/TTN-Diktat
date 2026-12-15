@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const version = "1.2.0"
+const version = "1.3.0"
 const repo = "starbase64/TTN-Diktat"
 const api = "https://api.github.com/repos/" + repo
 const feed = "https://raw.githubusercontent.com/" + repo + "/main/updates/models.json"
