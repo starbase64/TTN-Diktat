@@ -126,7 +126,7 @@ j['identifier']='de.starbase64.ttndiktat'
 del j['bundle']['windows']['signCommand']
 p.write_text(json.dumps(j,indent=2),encoding='utf-8')
 edit("index.html","<title>handy</title>","<title>TTN Diktat</title>")
-edit("src-tauri/src/tray.rs",'format!("Handy v{}", env!("CARGO_PKG_VERSION"))','"TTN Diktat 1.3.1".to_string()')
+edit("src-tauri/src/tray.rs",'format!("Handy v{}", env!("CARGO_PKG_VERSION"))','format!("TTN Diktat {}", crate::ttn_version())')
 edit("src-tauri/src/tray.rs","Handy v{} (Dev)","TTN Diktat (Dev) {}")
 edit("src/components/Sidebar.tsx",'import HandyHand from "./icons/HandyHand";','import { Mic as HandyHand } from "lucide-react";')
 Path('src/components/icons/HandyTextLogo.tsx').write_text('''export default function TTNWordmark({width,height,className}:{width?:number;height?:number;className?:string}) {
@@ -140,7 +140,7 @@ for loc in ('de','en'):
  p=Path('src/i18n/locales/'+loc+'/translation.json')
  content=p.read_text(encoding='utf-8')
  j=json.loads(re.sub(r'\bHandy\b','TTN Diktat',content))
- j['whatsNew']['title']='Neu in TTN Diktat 1.3.1' if loc=='de' else 'New in TTN Diktat 1.3.1'
+ j['whatsNew']['title']='Neu in TTN Diktat {{version}}' if loc=='de' else 'New in TTN Diktat {{version}}'
  a=j['settings']['about']
  a['supportDevelopment']=json.loads(content)['settings']['about']['supportDevelopment']
  a['sourceCode']['title']='Handy-Quellcode' if loc=='de' else 'Handy source code'
@@ -151,7 +151,7 @@ edit(about,'import { invoke }','import { WhatsNewModal } from "../../whats-new/W
 edit(about,'const de=i18n.language.startsWith("de");','const de=i18n.language.startsWith("de");\n  const [news, setNews]=useState(false);\n  const latest=findLatestReleaseNote();')
 edit(about,'<ShowWhatsNewOnUpdate', '''{latest && <><button type="button" className="text-sm cursor-pointer underline" onClick={()=>setNews(true)}>{de?"Was ist neu?":"What's new?"}</button><WhatsNewModal open={news} onDismiss={()=>setNews(false)} note={latest}/></>}
         <ShowWhatsNewOnUpdate''')
-edit(about,'v{version}','1.3.1 · Handy {version}')
+edit(about,'v{version}','{version || "—"}')
 edit('src/components/whats-new/WhatsNewModal.tsx','? "## Dateien', '? "## TTN Diktat\\n\\nUnter **KI-Assistent** kannst du die Korrekturstufe für Diktat und Übersetzung getrennt einstellen. Sage zum Beispiel „Befehl, Korrektur Stufe zwei“. Windows nutzt rechte Strg und AltGr, der Mac ⌥ Leertaste und ⇧ ⌥ Leertaste. Auf dem Mac bitte Qwen im KI-Assistenten laden.\\n\\n## Dateien')
 p=Path('src/content/release-notes/0.10.0.md')
 p.write_text("""## TTN Diktat
@@ -280,3 +280,36 @@ for sub,first,last in [
  else:
   code=code[:i]+'{windowsPlatform() !== "windows" && ('+code[i:j].strip()+')}\n'+code[j:]
  path.write_text('import {type as windowsPlatform} from "@tauri-apps/plugin-os";\n'+code,encoding='utf-8')
+
+# The Windows launcher and the embedded engine have independent release cycles.
+# Only use the installed launcher's version, never a network or Handy version.
+mac_version=re.search(r"CFBundleShortVersionString='(\d+\.\d+\.\d+)'",(base/'mac-package.sh').read_text(encoding="utf-8")).group(1)
+edit(lib,'fn ttn_update(app:', '''fn ttn_version() -> String {
+    #[cfg(target_os = "macos")]
+    { return "@MAC_VERSION@".to_string(); }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let v = std::env::var("TTN_APP_VERSION").unwrap_or_default();
+        if v.split('.').count() == 3 && v.split('.').all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit())) {
+            v
+        } else {
+            String::new()
+        }
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
+fn ttn_update(app:'''.replace('@MAC_VERSION@',mac_version))
+edit(lib,'            ttn_update,','            ttn_version,\n            ttn_update,')
+edit(about,'import { getVersion } from "@tauri-apps/api/app";','')
+edit(about,'await getVersion()', 'await invoke<string>("ttn_version")')
+edit(about,'setVersion("0.1.2")','setVersion("")')
+modal='src/components/whats-new/WhatsNewModal.tsx'
+edit(modal,'import React from "react";','import React from "react";\nimport { invoke } from "@tauri-apps/api/core";')
+edit(modal,'const { t, i18n } = useTranslation();','''const { t, i18n } = useTranslation();
+  const [ttnVersion, setTtnVersion] = React.useState("");
+  React.useEffect(() => {
+    if (open) void invoke<string>("ttn_version").then(setTtnVersion).catch(() => setTtnVersion(""));
+  }, [open]);''')
+edit(modal,'{ version: note.version }','{ version: ttnVersion }')

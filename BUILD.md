@@ -1,5 +1,11 @@
 # TTN Diktat 1.3.3
 
+## Version display for the next Windows release
+
+Before releasing any version after 1.3.3, use a fresh TTN-Engine artifact built with the updated localize.py. Replace the archive reference and checksum in the release workflow and the hashes in package_windows.go and ui_test.go. The old 1.3.3 archive still displays 1.3.1.
+
+The launcher passes the version constant from updates.go to the engine via TTN_APP_VERSION. About, the tray and What's New read that value. Keep winres/winres.json in sync and regenerate the resource object. Run the full Go tests before publishing. Verify all three displays by launching the installed application, including an offline launch.
+
 ## Build the launcher and installer
 
 Use Go 1.27.5. Download [engine.zip](https://github.com/starbase64/TTN-Diktat/releases/download/v1.3.3/engine.zip) from this release into the repository root. This is the Windows engine built from Handy with the changes in localize.py. The engine is embedded by Go. End users only need TTN-Diktat-Setup.exe.

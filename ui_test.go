@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bytes"
+	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -35,6 +38,28 @@ func TestDisplayLanguage(t *testing.T) {
 		}
 	}
 }
+func TestVersionMetadata(t *testing.T) {
+	data, err := os.ReadFile("winres/winres.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"version", "file_version", "product_version", "FileVersion", "ProductVersion"} {
+		want := version
+		if field[0] >= 'a' {
+			want += ".0"
+		}
+		matches := regexp.MustCompile(`"`+field+`"\s*:\s*"([^"]+)"`).FindAllSubmatch(data, -1)
+		if len(matches) == 0 {
+			t.Fatal("missing", field)
+		}
+		for _, m := range matches {
+			if string(m[1]) != want {
+				t.Errorf("%s = %s, expected %s", field, m[1], want)
+			}
+		}
+	}
+}
+
 func TestEngineArchive(t *testing.T) {
 	if !verify("engine.zip", "489e93c8e9246ace5cfeb8c0adabf5052a9df0d7d50b3e4f90c6fa18ec97e073") {
 		t.Fatal("engine checksum")
@@ -43,6 +68,16 @@ func TestEngineArchive(t *testing.T) {
 	mkdir(join(dir, "Data"))
 	save(join(dir, "Data", "kept"), []byte("profile"))
 	unpack("engine.zip", dir)
+	// The published 1.3.3 archive predates launcher-provided versions.
+	if number(version) > number("1.3.3") {
+		exe, err := os.ReadFile(join(dir, "TTN-Engine.exe"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Contains(exe, []byte("TTN_APP_VERSION")) {
+			t.Fatal("Rebuild engine.zip with launcher version support before releasing")
+		}
+	}
 	for _, p := range []string{"TTN-Engine.exe", "Handy-LICENSE.txt", "ggml-vulkan.dll", "transcribe.dll", "portable", "resources/tray_idle.png", "resources/models/silero-vad-v6.2-F32.gguf", "Data/kept"} {
 		if !exists(filepath.Join(dir, p)) {
 			t.Fatal(p)

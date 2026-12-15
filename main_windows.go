@@ -153,7 +153,7 @@ func run(reason string) {
 	handy := hidden(hd, "--start-hidden")
 	marker := join(filepath.Dir(cfg), "ttn-started-"+key[:12])
 	defer os.Remove(marker)
-	handy.Env = append(os.Environ(), "TTN_LAUNCHER="+join(root, "TTN-Diktat.exe"), "TTN_URL="+server, "TTN_KEY="+key, "TTN_READY="+marker)
+	handy.Env = append(os.Environ(), "TTN_APP_VERSION="+version, "TTN_LAUNCHER="+join(root, "TTN-Diktat.exe"), "TTN_URL="+server, "TTN_KEY="+key, "TTN_READY="+marker)
 	must(handy.Start())
 	defer handy.Process.Kill()
 	stopped := make(chan error, 1)
